@@ -30,3 +30,6 @@
 **market**
 - [거래 리뷰 설계 및 구현](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/market%E2%80%90%EA%B1%B0%EB%9E%98-%EB%A6%AC%EB%B7%B0-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B5%AC%ED%98%84)
 - [[택배 예약 큐|market-택배-예약-큐-설계-및-구현]]
+
+**infra**
+- [[서버 구성 · 배포|infra-서버-구성-및-배포]]
