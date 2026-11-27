@@ -10,6 +10,7 @@
 - [[LIKE → OpenSearch 전환|product-상품-검색-LIKE에서-OpenSearch로-전환]]
 - [[사진 자동 검수|product-상품-사진-자동-검수-설계-및-구현]]
 - [[이벤트 · 트랜잭션 설계|product-이벤트와-트랜잭션-설계]]
+- [[OpenSearch 무응답 장애 대응 구현 기록 (#587)|product-OpenSearch-무응답-장애-대응-구현-기록]]
 - 트러블슈팅
   - [[OpenSearch 무응답|product-트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]]
   - [[큰 사진 검수 실패|product-트러블슈팅-큰-사진의-검수-실패]]

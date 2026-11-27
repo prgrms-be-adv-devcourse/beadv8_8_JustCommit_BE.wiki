@@ -84,6 +84,7 @@ private SearchResponse<ProductDocument> execute(SearchRequest request) {
 
 ## 5. 참고 자료
 
+- [[product-OpenSearch-무응답-장애-대응-구현-기록]] — 이 문제를 PR #587 시점 기준으로 원인 분석 · 판단 · 검증까지 깊게 정리한 기록
 - [#587 PR 본문](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587) — 재측정 표 원본
 - [`perf/README.md` 「장애 시 LIKE 대체 경로」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/perf/README.md)
 - [장애 대응 값 (resilience) product → OpenSearch 행](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/conventions/resilience.md)
