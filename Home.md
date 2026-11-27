@@ -11,6 +11,7 @@ replant는 직접 키운 식물을 사고파는 C2C 식물 마켓입니다. 이 
 | 프로젝트 소개와 로컬 실행 안내 | [README](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/README.md) |
 | 서비스별 설계, API, 데이터, 테스트 문서 | [설계 문서 지도](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/AGENTS.md#문서-지도) |
 | 주요 설계 결정과 선택 이유 | [ADR 목록](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/tree/develop/docs/decisions) |
+| 전체 외부·내부 HTTP API | [API 명세](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/API-%EB%AA%85%EC%84%B8) |
 
 ## 2. 구현 기록
 
