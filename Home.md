@@ -34,4 +34,4 @@ replant는 직접 키운 식물을 사고파는 C2C 식물 마켓입니다. 이 
 | 상품 | [트러블슈팅: 품종 목록 가나다순 정렬](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/product-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%ED%92%88%EC%A2%85-%EB%AA%A9%EB%A1%9D-%EA%B0%80%EB%82%98%EB%8B%A4%EC%88%9C-%EC%A0%95%EB%A0%AC>) | 게시됨 |
 | AI | [품종 의미 검색 및 챗봇 RAG 설계 및 구현](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/ai-%ED%92%88%EC%A2%85-%EC%9D%98%EB%AF%B8-%EA%B2%80%EC%83%89-%EB%B0%8F-%EC%B1%97%EB%B4%87-RAG-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B5%AC%ED%98%84>) | 게시됨 |
 | AI | [트러블슈팅: 챗봇 고정 문장 답변](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/ai-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EC%B1%97%EB%B4%87-%EA%B3%A0%EC%A0%95-%EB%AC%B8%EC%9E%A5-%EB%8B%B5%EB%B3%80>) | 게시됨 |
-| 거래·배송 | 택배 예약 큐 설계 및 구현 | 팀 Wiki 등록 후보 |
+| 거래·배송 | [택배 예약 큐 설계 및 구현](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/market-%ED%83%9D%EB%B0%B0-%EC%98%88%EC%95%BD-%ED%81%90-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B5%AC%ED%98%84>) | 게시됨 |
