@@ -275,14 +275,15 @@ MSA 측정의 주문 시나리오([`perf/k6/order.js`](https://github.com/prgrms
 
 ## 9. 한계 및 개선 사항
 
-2026-11-27 기준 상태입니다.
+2026-11-27 기준 상태입니다. 아래 표의 「현재 동작」은 정리 기준 커밋, 「개선 계획」의 PR은 아직 머지 전(리뷰 중)입니다. 머지되면 §2 · §4 · §5.4 · §5.5 · §6 · §7을 새 정리 기준 커밋으로 다시 정리합니다.
 
 | 한계 | 현재 동작 | 개선 계획 |
 | --- | --- | --- |
-| 4xx도 끝없이 재시도 | `retryable`은 로그 수준만 구분합니다. 잘못된 주소처럼 고칠 수 없는 요청도 1분마다 택배사를 호출하고 지연 알림이 켜진 채로 남아, 사람이 `last_error`를 보고 처리해야 합니다. | [#671](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/671)(OPEN): 영구 실패는 재시도를 멈추고 확인 필요 상태로 바꿔 알리며, `ORDER_ALREADY_CANCELLED`는 취소 완료로 처리합니다. |
-| 재시도마다 요청 본문을 새로 생성 | 첫 시도가 택배사에 저장된 뒤 판매자 배송지가 바뀌면 같은 멱등 키에 다른 본문을 보내 409 `IDEMPOTENCY_KEY_REUSED`가 반복될 수 있습니다. | [#672](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/672)(OPEN): 첫 요청 본문을 저장해 재시도에 그대로 사용합니다. |
+| 4xx도 끝없이 재시도 | `retryable`은 로그 수준만 구분합니다. 잘못된 주소처럼 고칠 수 없는 요청도 1분마다 택배사를 호출하고 지연 알림이 켜진 채로 남아, 사람이 `last_error`를 보고 처리해야 합니다. | [#671](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/671) → [PR #684](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/684)(리뷰 중): 택배사 응답을 오류 코드까지 읽어 나눕니다. 400 · 409 `IDEMPOTENCY_KEY_REUSED`는 재시도를 멈추고 배송을 `REVIEW_REQUIRED`(확인 필요, 화면 · 주문 모듈에는 `READY`로 보임)로 바꾼 뒤 `replant_shipment_stuck{status="REVIEW_REQUIRED"}`로 바로 알립니다. 5xx · 408 · 429 · 시간 초과와 설정 문제(401 · 404)는 계속 재시도합니다. 409 `ORDER_ALREADY_CANCELLED`는 예약 중 구매자가 취소한 경우 택배 취소 큐가 `CANCELLED`로 맞추고, market이 취소하지 않은 `READY` 배송이면 주문 · 환불이 따라오지 않으므로 확인 필요로 둡니다. 사람이 고친 뒤 `READY`로 되돌리는 순서는 `docs/infra/shipment-review-runbook.md`에 둡니다. |
+| 재시도마다 요청 본문을 새로 생성 | 첫 시도가 택배사에 저장된 뒤 판매자 배송지가 바뀌면 같은 멱등 키에 다른 본문을 보내 409 `IDEMPOTENCY_KEY_REUSED`가 반복될 수 있습니다. | [#672](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/672) → [PR #685](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/685)(리뷰 중, #684 다음에 머지): 첫 시도 직전에 본문을 `shipment.booking_request`(Flyway V14)에 판매자 배송지 키로 암호화해 저장 · 커밋하고, 재시도는 같은 본문을 보냅니다. 예약 · 취소로 큐를 떠나면 비웁니다. 「첫 시도 시간 초과 → 판매자 배송지 변경 → 재시도」를 WireMock으로 재현해 409 없이 예약되는 것을 확인했습니다(S-F15). |
 | 예약 지연 | 수락 뒤 최대 한 주기(10초)는 예약 전이고, 실패가 이어지면 1분 간격으로 시도합니다. | 설계상 허용합니다(§3). |
 | 큐 자체의 부하 측정 없음 | §7.2를 참고합니다. | — |
+| 설정 오류 때 큐 계속 호출 | API 키 · 주소 설정이 틀리면(401 · 404) 모든 예약이 같이 실패하는데, 고치기 전까지 1분마다 택배사를 호출합니다. | [#670](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/670) 범위 밖(Should): 설정 오류 때 큐 일시 정지. |
 
 ## 10. 참고 자료
 
