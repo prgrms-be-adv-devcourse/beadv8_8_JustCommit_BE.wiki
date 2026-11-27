@@ -1,8 +1,22 @@
-- 대상 서비스·모듈 — `services/product` 사진 업로드 · 검수 (`ProductImageService`, `HaikuPlantIdentifier`, `OpenAiModerationClient`, `ImageReviewService`)
-- 기준 커밋 — 수정 [`29c90347`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/29c90347) (#597 머지), 현재 동작 [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579)
-- 관련 Issue·PR — #594 · [#597](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/597)
-- 작성자 — product 담당
-- 최종 수정일 — 2026-11-27
+> **담당 범위:** 원인 분석 · 수정 · 검증
+>
+> **대상 서비스·모듈:** `services/product` 사진 업로드 · 검수 (`ProductImageService`, `HaikuPlantIdentifier`, `OpenAiModerationClient`, `ImageReviewService`)
+>
+> **관련 Issue·PR:** #594 · [#597](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/597)
+>
+> **정리 기준:** 수정 [`29c90347`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/29c90347) (#597 머지), 현재 동작 [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579)
+>
+> **정리 기준일:** 2026.11.27
+
+## 목차
+
+1. [증상과 영향 범위](#1-증상과-영향-범위)
+2. [원인 조사](#2-원인-조사)
+3. [해결 및 재발 방지](#3-해결-및-재발-방지)
+4. [검증과 남은 영향](#4-검증과-남은-영향)
+5. [참고 자료](#5-참고-자료)
+
+---
 
 ## 1. 증상과 영향 범위
 

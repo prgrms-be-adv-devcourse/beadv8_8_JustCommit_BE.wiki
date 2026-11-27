@@ -1,8 +1,22 @@
-- 대상 서비스·모듈 — `services/product` 상품 키워드 검색 (`OpenSearchProductSearch`, `OpenSearchConfig`)
-- 기준 커밋 — 수정 [`c3f54c1b`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/c3f54c1b) (#587 머지), 현재 동작 [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579)
-- 관련 Issue·PR — #574 · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587) · 발견한 측정 [#571](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/571)
-- 작성자 — product 담당
-- 최종 수정일 — 2026-11-27
+> **담당 범위:** 원인 분석 · 수정 · 검증
+>
+> **대상 서비스·모듈:** `services/product` 상품 키워드 검색 (`OpenSearchProductSearch`, `OpenSearchConfig`)
+>
+> **관련 Issue·PR:** #574 · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587) · 발견한 측정 [#571](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/571)
+>
+> **정리 기준:** 수정 [`c3f54c1b`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/c3f54c1b) (#587 머지), 현재 동작 [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579)
+>
+> **정리 기준일:** 2026.11.27
+
+## 목차
+
+1. [증상과 영향 범위](#1-증상과-영향-범위)
+2. [원인 조사](#2-원인-조사)
+3. [해결 및 재발 방지](#3-해결-및-재발-방지)
+4. [검증과 남은 영향](#4-검증과-남은-영향)
+5. [참고 자료](#5-참고-자료)
+
+---
 
 ## 1. 증상과 영향 범위
 

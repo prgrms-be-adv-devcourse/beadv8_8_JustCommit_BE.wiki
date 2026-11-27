@@ -1,8 +1,22 @@
-- 대상 서비스·모듈 — `services/product` 상품 키워드 검색 (`GET /api/v1/products?keyword=`)
-- 기준 커밋 — [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27). 측정은 develop `82816b1f` + 실험 커밋(아래)
-- 관련 Issue·PR — [#571](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/571)(측정) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)(전환) · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587)(측정 중 발견한 장애 수정) · [#649](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/649)(#634 단계별 지표)
-- 작성자 — product 담당
-- 최종 수정일 — 2026-11-27
+> **담당 범위:** 설계 · 구현 · 성능 측정
+>
+> **대상 서비스·모듈:** `services/product` 상품 키워드 검색 (`GET /api/v1/products?keyword=`)
+>
+> **관련 Issue·PR:** [#571](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/571)(측정) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)(전환) · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587)(측정 중 발견한 장애 수정) · [#649](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/649)(#634 단계별 지표)
+>
+> **정리 기준:** [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27). 측정은 develop `82816b1f` + 실험 커밋(아래)
+>
+> **정리 기준일:** 2026.11.27
+
+## 목차
+
+1. [도입 배경과 범위](#1-도입-배경과-범위)
+2. [설계와 서비스 경계](#2-설계와-서비스-경계)
+3. [처리 흐름과 전환 절차](#3-처리-흐름과-전환-절차)
+4. [검증 및 남은 작업](#4-검증-및-남은-작업)
+5. [참고 자료](#5-참고-자료)
+
+---
 
 ## 1. 도입 배경과 범위
 

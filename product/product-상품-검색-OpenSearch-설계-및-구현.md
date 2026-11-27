@@ -1,8 +1,27 @@
-- 대상 서비스·모듈 — `services/product` (`product.search`, `product.messaging.ProductSearchIndexListener`)
-- 기준 커밋 — [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27)
-- 관련 Issue·PR — #483(Feature) · [#541](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/541)(#485 색인) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)(#486 검색 전환) · [#557](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/557)(#487 오타 · 재색인) · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587)(#574 무응답 대응)
-- 작성자 — product 담당
-- 최종 수정일 — 2026-11-27
+> **담당 범위:** 설계 · 구현 · 테스트
+>
+> **대상 서비스·모듈:** `services/product` (`product.search`, `product.messaging.ProductSearchIndexListener`)
+>
+> **관련 Issue·PR:** #483(Feature) · [#541](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/541)(#485 색인) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)(#486 검색 전환) · [#557](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/557)(#487 오타 · 재색인) · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587)(#574 무응답 대응)
+>
+> **정리 기준:** [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27)
+>
+> **정리 기준일:** 2026.11.27
+
+## 목차
+
+1. [구현 배경 및 주요 작업](#1-구현-배경-및-주요-작업)
+2. [요구사항 및 정책](#2-요구사항-및-정책)
+3. [설계 및 기술적 의사결정](#3-설계-및-기술적-의사결정)
+4. [아키텍처 및 처리 흐름](#4-아키텍처-및-처리-흐름)
+5. [주요 구현 내용](#5-주요-구현-내용)
+6. [예외 처리 및 엣지 케이스](#6-예외-처리-및-엣지-케이스)
+7. [테스트 및 검증 결과](#7-테스트-및-검증-결과)
+8. [트러블슈팅](#8-트러블슈팅)
+9. [한계 및 개선 사항](#9-한계-및-개선-사항)
+10. [참고 자료](#10-참고-자료)
+
+---
 
 ## 1. 구현 배경 및 주요 작업
 

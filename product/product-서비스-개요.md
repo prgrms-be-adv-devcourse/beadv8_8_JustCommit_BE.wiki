@@ -1,8 +1,22 @@
-- 대상 서비스·모듈 — `services/product` (+ `services/ai`의 품종 의미 검색 · 챗봇)
-- 기준 커밋 — [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27)
-- 관련 Issue·PR — 각 문서 머리말
-- 작성자 — product 담당
-- 최종 수정일 — 2026-11-27
+> **담당 범위:** product · ai 담당 문서 정리
+>
+> **대상 서비스·모듈:** `services/product` (+ `services/ai`의 품종 의미 검색 · 챗봇)
+>
+> **관련 Issue·PR:** 각 문서 머리말
+>
+> **정리 기준:** [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27)
+>
+> **정리 기준일:** 2026.11.27
+
+## 목차
+
+1. [도입 배경과 범위](#1-도입-배경과-범위)
+2. [설계와 서비스 경계](#2-설계와-서비스-경계)
+3. [처리 흐름과 전환 절차](#3-처리-흐름과-전환-절차)
+4. [검증 및 남은 작업](#4-검증-및-남은-작업)
+5. [참고 자료](#5-참고-자료)
+
+---
 
 ## 1. 도입 배경과 범위
 

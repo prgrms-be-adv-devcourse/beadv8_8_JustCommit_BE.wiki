@@ -1,8 +1,22 @@
-- 대상 서비스·모듈 — `services/product` (`ProductEventPublisher`, `ImageReviewService`, `ProductSearchService`), 공통 `common/common-messaging-outbox`
-- 기준 커밋 — [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27)
-- 관련 Issue·PR — #293(상품 버전 · payload) · #338(product 이벤트) · [#451](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/451)(검수 트랜잭션 분리) · [#541](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/541) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)
-- 작성자 — product 담당
-- 최종 수정일 — 2026-11-27
+> **담당 범위:** 설계 · 구현 · 테스트
+>
+> **대상 서비스·모듈:** `services/product` (`ProductEventPublisher`, `ImageReviewService`, `ProductSearchService`), 공통 `common/common-messaging-outbox`
+>
+> **관련 Issue·PR:** #293(상품 버전 · payload) · #338(product 이벤트) · [#451](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/451)(검수 트랜잭션 분리) · [#541](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/541) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)
+>
+> **정리 기준:** [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27)
+>
+> **정리 기준일:** 2026.11.27
+
+## 목차
+
+1. [도입 배경과 범위](#1-도입-배경과-범위)
+2. [설계와 서비스 경계](#2-설계와-서비스-경계)
+3. [처리 흐름과 전환 절차](#3-처리-흐름과-전환-절차)
+4. [검증 및 남은 작업](#4-검증-및-남은-작업)
+5. [참고 자료](#5-참고-자료)
+
+---
 
 ## 1. 도입 배경과 범위
 
