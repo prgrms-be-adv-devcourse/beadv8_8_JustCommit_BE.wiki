@@ -52,15 +52,19 @@
 
 ## 3. 설계 및 기술적 의사결정
 
+핵심 판단은 상품 저장과 검색을 떼어 놓는 것이었습니다. 원본은 PostgreSQL에 두고, OpenSearch는 상품 이벤트로 채우는 복사본으로 두었습니다. 그래서 OpenSearch가 멈추거나 느려져도 상품 저장과 다른 API는 영향을 받지 않고, 검색만 DB `LIKE`로 낮춰 응답합니다.
+
+검색 품질(띄어쓰기 · 오타 · 한글/영문 이름)은 매핑과 쿼리로 해결했습니다. 매핑을 바꿀 때는 alias를 옮기는 방식으로 검색을 멈추지 않게 했습니다.
+
 | 결정 | 이유 | 검토한 대안 |
 |---|---|---|
-| 검색은 OpenSearch | 킥오프 필수 요건, Elasticsearch는 라이선스 · 메모리 | Elasticsearch ([ADR 0005](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0005-opensearch-pgvector-external-embedding.md)) |
+| 검색은 OpenSearch | 킥오프 필수 요건이고, Elasticsearch는 라이선스 · 메모리 부담이 있습니다 | Elasticsearch ([ADR 0005](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0005-opensearch-pgvector-external-embedding.md)) |
 | 색인은 이벤트(`product.events.v1`)로 | 저장할 때 직접 색인하면 OpenSearch 장애가 상품 저장 실패로 번집니다 | 저장할 때 직접 색인 (ADR 0005) |
 | 리스너는 상품 ID만 쓰고 DB에서 다시 읽기 | 중복 · 순서가 바뀐 이벤트도 결과가 같습니다 | payload 값으로 색인 |
 | 외부 버전(`version_type=external`) = 상품 `version` | 전체 색인과 이벤트 색인이 겹쳐도 옛 값이 새 값을 덮지 않습니다 | — |
 | OpenSearch에서는 ID · 개수만, 화면 값은 DB에서 | 응답 형식이 DB 조회와 같고, 색인 지연 중 숨김 · 상태가 바뀐 상품을 한 번 더 거릅니다 | 문서 값을 그대로 응답 |
 | 판매자 상점은 DB 조회 | 시안에 상점 안 검색창이 없고, 판매 완료 개수가 정확해야 합니다. 매핑에 판매자를 넣지 않아 재색인이 필요 없었습니다 (#547) | 문서에 `sellerId` 색인 |
-| 오타는 `.word` 하위 필드에서 | nori가 모르는 단어를 다르게 자름("몬스테러" → 몬스 + 테러) → 공백으로만 자른 필드에서 비교 (#557) | 본 필드에 `fuzziness` |
+| 오타는 `.word` 하위 필드에서 | nori가 모르는 단어를 다르게 자릅니다("몬스테러" → 몬스 + 테러). 그래서 공백으로만 자른 필드에서 비교합니다 (#557) | 본 필드에 `fuzziness` |
 | alias `products` → `products_v{n}` | 매핑을 바꿀 때 새 인덱스를 채운 뒤 alias만 옮겨 검색을 멈추지 않습니다 | 인덱스를 지우고 다시 만들기 |
 
 트레이드오프: 색인은 비동기라 반영까지 몇 초 걸릴 수 있습니다. 대신 상품 저장은 OpenSearch 상태와 관계없이 성공합니다.
@@ -163,9 +167,9 @@ client.index(request -> request
 | 삭제 뒤 옛 버전 쓰기가 늦게 올 때 | 외부 버전 삭제 표시(tombstone)가 잠시 남아 막힙니다 |
 | OpenSearch가 늦게 떠서 alias가 없을 때 | `require_alias`로 쓰기 실패 → 소비 재시도(1 · 2 · 4초) → `product.events.v1.DLT`, 전체 색인으로 맞춥니다 |
 | 색인 중 OpenSearch 장애 | 상품 저장은 Outbox까지라 등록 · 수정 API는 성공, 색인만 늦어집니다 |
-| 검색 중 OpenSearch 장애 | 경고 로그(검색어 원문 대신 길이만) 후 DB `LIKE`(제목 · 품종명, 최신순) |
-| 전체 색인 · 재색인 동시 요청 | 한 서버 안에서 하나만, 진행 중이면 409 `SEARCH_INDEXING_IN_PROGRESS` |
-| 상품 DB를 비우고 다시 시작 | 남은 문서의 버전이 더 커서 건너뜁니다 → 인덱스(`products_v*`)도 지운 뒤 앱 재시작 |
+| 검색 중 OpenSearch 장애 | 경고 로그(검색어 원문 대신 길이만)를 남기고 DB `LIKE`(제목 · 품종명, 최신순)로 대체합니다 |
+| 전체 색인 · 재색인 동시 요청 | 한 서버 안에서 하나만 실행하고, 진행 중이면 409 `SEARCH_INDEXING_IN_PROGRESS`를 줍니다 |
+| 상품 DB를 비우고 다시 시작 | 남은 문서의 버전이 더 커서 건너뜁니다. 인덱스(`products_v*`)도 지운 뒤 앱을 다시 띄웁니다 |
 
 ## 7. 테스트 및 검증 결과
 
@@ -189,10 +193,10 @@ client.index(request -> request
 
 | 한계 | 후속 |
 |---|---|
-| 재색인이 동기 실행이라 DB 전체를 두 번 읽습니다 | 상품이 많아지면 비동기 · 변경분 반영 검토 (문서에 기록) |
+| 재색인이 동기 실행이라 DB 전체를 두 번 읽습니다 | 상품이 많아지면 비동기 · 변경분 반영을 검토합니다 (문서에 기록) |
 | 서버가 여럿이면 다른 서버의 전체 색인과 재색인이 겹치는 것을 막지 못합니다 | 운영 절차: 재색인 중에는 전체 색인을 부르지 않습니다 |
-| `LIKE` 대체에는 관련도 · 오타 · 한국어 분석이 없습니다 | 장애 중 품질 저하를 감수 |
-| 동시 검색 상한 20을 넘는 순간 부하에는 `LIKE` 결과가 나갑니다 | 바꾸려면 `custom.search.opensearch.max-connections` 한 값 |
+| `LIKE` 대체에는 관련도 · 오타 · 한국어 분석이 없습니다 | 장애 중 품질 저하를 감수합니다 |
+| 동시 검색 상한 20을 넘는 순간 부하에는 `LIKE` 결과가 나갑니다 | 바꾸려면 `custom.search.opensearch.max-connections` 한 값만 고칩니다 |
 
 ## 10. 참고 자료
 

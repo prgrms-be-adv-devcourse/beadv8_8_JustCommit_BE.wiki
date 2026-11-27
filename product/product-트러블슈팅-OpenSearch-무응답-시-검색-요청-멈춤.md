@@ -32,7 +32,7 @@
 |---|---|
 | 연결 풀이 기본값(서버당 5개)으로 떨어져 있었습니다 | 연결 관리자를 직접 만들면서 HttpClient5 기본값이 적용됩니다 (#587) |
 | 풀에서 연결을 빌리는 대기 시간에 사실상 제한이 없었습니다 (기본 3분) | 요청 하나가 연결을 4초(읽기 2초 × 2번 시도)씩 잡으면 초당 1 ~ 2건만 지나가고 나머지는 줄을 섭니다 (#571 해석) |
-| 빌리기 대기를 0.2초로 줄여도 부족 | HttpClient5 비동기 풀은 대기 초과를 **연결이 반납될 때만** 확인 → 응답 없는 서버에서는 0.2초가 아니라 읽기 시간 초과(2초) 뒤 한꺼번에 실패 (통합 테스트로 확인, #587) |
+| 빌리기 대기를 0.2초로 줄여도 부족했습니다 | HttpClient5 비동기 풀은 대기 초과를 **연결이 반납될 때만** 확인합니다. 그래서 응답 없는 서버에서는 0.2초가 아니라 읽기 시간 초과(2초) 뒤 한꺼번에 실패했습니다 (통합 테스트로 확인, #587) |
 | 풀 대기 초과가 500이 될 수 있었습니다 | OpenSearch 클라이언트가 `TimeoutException`을 `RuntimeException`으로 감싸서 줍니다. 기존 코드는 `IOException`만 잡습니다 (#587) |
 | 읽기 시간 초과도 재시도했습니다 | 응답 없는 서버에 다시 보내면 또 2초를 기다립니다 |
 
@@ -40,12 +40,12 @@
 
 | 조치 | 선택 이유 | 코드 |
 |---|---|---|
-| 연결 풀 5 → 20 (`max-connections`), 빌리기 대기 → 0.2초 (`connection-request-timeout`) | 정상 부하에서 줄을 서지 않게, 줄을 서도 오래 기다리지 않게 | [`application.yml#L42-L48`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/resources/application.yml#L42-L48) |
+| 연결 풀 5 → 20 (`max-connections`), 빌리기 대기 → 0.2초 (`connection-request-timeout`) | 정상 부하에서는 줄을 서지 않고, 줄을 서도 오래 기다리지 않게 합니다 | [`application.yml#L42-L48`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/resources/application.yml#L42-L48) |
 | 세마포어로 동시 검색 20개 상한, 자리가 없으면 0.2초 뒤 `LIKE` | 빌리기 대기만으로는 위 HttpClient5 동작 때문에 막지 못합니다. 이 상한이 OpenSearch에 묶이는 Tomcat 스레드 수의 상한이 됩니다 | [`OpenSearchProductSearch.java#L112-L130`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/OpenSearchProductSearch.java#L112-L130) |
-| 재시도는 연결 실패만, 읽기 시간 초과 · 연결 끊김은 바로 대체 | 연결 실패는 요청이 닿지 않아 다시 보내도 안전. 대체까지 4초 → 2초 | [`OpenSearchProductSearch.java#L132-L157`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/OpenSearchProductSearch.java#L132-L157) |
+| 재시도는 연결 실패만, 읽기 시간 초과 · 연결 끊김은 바로 대체 | 연결 실패는 요청이 닿지 않아 다시 보내도 안전합니다. 대체까지 걸리는 시간이 4초 → 2초로 줄었습니다 | [`OpenSearchProductSearch.java#L132-L157`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/OpenSearchProductSearch.java#L132-L157) |
 | 감싼 예외의 원인이 `TimeoutException`이면 대체하고, 그 밖의 `RuntimeException`은 그대로 던지기 | 대체는 하되 버그는 숨기지 않습니다 | 위와 같습니다 |
 | 서킷 브레이커는 넣지 않기 | 위 수정으로 완료 기준(시간 초과 실패 감소 · 다른 API 영향 없음)을 채웁니다. 동시 실행 상한(벌크헤드)은 서킷 브레이커가 아니라 [ADR 0011](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0011-no-circuit-breaker.md) 그대로 | — |
-| 응답 시간 초과 2초는 유지 | 색인 직후처럼 일시적으로 느려질 때의 오탐 방지 | — |
+| 응답 시간 초과 2초는 유지 | 색인 직후처럼 일시적으로 느려질 때 오탐하지 않게 합니다 | — |
 
 ```java
 private SearchResponse<ProductDocument> execute(SearchRequest request) {
@@ -79,7 +79,7 @@ private SearchResponse<ProductDocument> execute(SearchRequest request) {
 | 남은 영향 · 미검증 | 내용 |
 |---|---|
 | 정상 상태 순간 부하 | 동시 검색 20개를 넘는 순간 요청은 `LIKE`(최신순) 결과가 나갑니다. 로컬 측정(기계가 바쁜 상태) 160 rps에서 일부 있었습니다 |
-| 색인 쓰기 | 같은 연결 풀을 써서 장애 중 색인도 0.2 ~ 2초 안에 실패 → 기존대로 소비 재시도 → DLT |
+| 색인 쓰기 | 같은 연결 풀을 써서 장애 중에는 색인도 0.2 ~ 2초 안에 실패하고, 기존대로 소비 재시도 뒤 DLT로 갑니다 |
 | 운영 환경 | 운영에서 같은 장애를 재현하지는 않습니다 (미실행) |
 
 ## 5. 참고 자료

@@ -44,7 +44,7 @@
 | 조치 | 선택 이유 | 코드 |
 |---|---|---|
 | 시크릿 갱신 → ai 파드 재시작 → 로그에서 `llmCalls=1` 확인 | 키는 시크릿으로만 넣고 문서 · 저장소에는 값을 적지 않습니다 | — |
-| 메시지마다 임베딩 · 모델 호출 수 로그 | 우아한 실패가 원인을 가리지 않게 | [`ChatbotService.java#L134-L164`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/ai/src/main/java/com/justcommit/backend/ai/chatbot/application/ChatbotService.java#L134-L164) |
+| 메시지마다 임베딩 · 모델 호출 수 로그 | 우아한 실패가 원인을 가리지 않게 합니다 | [`ChatbotService.java#L134-L164`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/ai/src/main/java/com/justcommit/backend/ai/chatbot/application/ChatbotService.java#L134-L164) |
 | 단계별 지표 `ai_chatbot_stage_seconds{stage="answer"}` | 키가 없으면 `answer` 단계가 0건이라 대시보드에서 바로 보입니다 (#649) | [`perf/README.md` 단계별 지표](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/perf/README.md) |
 
 ```java

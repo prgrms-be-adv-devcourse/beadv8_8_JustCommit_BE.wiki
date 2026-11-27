@@ -36,25 +36,25 @@
 | 결정 | 이유 | 검토한 대안 |
 |---|---|---|
 | 상품 행과 `OUTBOX_EVENT` 행을 한 트랜잭션에 | 롤백되면 둘 다 사라지고 커밋되면 둘 다 남습니다 | — |
-| 커밋 후 바로 발행 + 재전송 스케줄러 | 평소 지연 없이 보내고, 실패분은 스케줄러가 다시 | — |
-| 알림용 이벤트도 Outbox | 경로를 하나로 통일 (`common-messaging-outbox`) | 알림은 바로 발행: 경로가 둘, 유실 가능 |
-| Inbox 표를 두지 않음 | 받는 쪽이 업무 키로 멱등 처리 | Inbox 표: 서비스마다 표 · 정리 작업이 늘어납니다 |
+| 커밋 후 바로 발행 + 재전송 스케줄러 | 평소에는 지연 없이 보내고, 실패분은 스케줄러가 다시 보냅니다 | — |
+| 알림용 이벤트도 Outbox | 경로를 하나로 통일 (`common-messaging-outbox`) | 알림은 바로 발행: 경로가 둘이 되고 유실될 수 있습니다 |
+| Inbox 표를 두지 않음 | 받는 쪽이 업무 키로 멱등 처리합니다 | Inbox 표: 서비스마다 표 · 정리 작업이 늘어납니다 |
 
 ### 2-2. 순서 · 중복은 상품 버전으로 ([ADR 0021](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0021-product-event-payload-ai-snapshot.md))
 
 | 결정 | 내용 |
 |---|---|
-| 상품 `version` | 상품 행을 바꾸는 모든 UPDATE에서 +1. 엔티티 수정은 `@PreUpdate`, 일괄 UPDATE는 쿼리에서 직접 (`@PreUpdate`는 일괄 UPDATE에서 돌지 않음) |
+| 상품 `version` | 상품 행을 바꾸는 모든 UPDATE에서 1씩 올립니다. 엔티티 수정은 `@PreUpdate`가, 일괄 UPDATE는 쿼리가 직접 올립니다 (`@PreUpdate`는 일괄 UPDATE에서 돌지 않음) |
 | JPA `@Version`을 쓰지 않음 | 낙관적 잠금 실패(예외)가 새로 생기기 때문. 상품 변경은 행 잠금으로 줄을 세웁니다 (코드 주석) |
-| Kafka Key = `productId` | 같은 상품의 이벤트는 한 파티션에 순서대로 |
-| 받는 쪽 | OpenSearch 외부 버전, ai 스냅샷은 `productVersion`이 저장된 값보다 클 때만 |
+| Kafka Key = `productId` | 같은 상품의 이벤트는 한 파티션에 순서대로 쌓입니다 |
+| 받는 쪽 | OpenSearch는 외부 버전으로, ai 스냅샷은 `productVersion`이 저장된 값보다 클 때만 반영합니다 |
 | 봉투 `occurredAt` | 로그용, 순서 판단에 쓰지 않습니다 |
 
 ### 2-3. ai는 product를 부르지 않음 (ADR 0021 · [0031](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0031-chatbot-rag-product-document-payload-v3.md))
 
 | 결정 | 이유 | 검토한 대안 |
 |---|---|---|
-| 상품 이벤트 payload에 품종 · 판매자 · 상태 · 숨김 · 버전(v2), 챗봇용 제목 · 가격 · 설명 · 키우기 메모 · 크기(v3) | ai가 자기 스냅샷만으로 추천 · 챗봇을 처리 | ai가 이벤트마다 product를 조회 (ADR 0021 배경) |
+| 상품 이벤트 payload에 품종 · 판매자 · 상태 · 숨김 · 버전(v2), 챗봇용 제목 · 가격 · 설명 · 키우기 메모 · 크기(v3) | ai가 자기 스냅샷만으로 추천 · 챗봇을 처리합니다 | ai가 이벤트마다 product를 조회 (ADR 0021 배경) |
 | 스냅샷은 모든 상태 저장 | 최근 구매 상품(`SOLD_OUT`)도 품종으로 바꿔야 합니다 | — |
 
 ### 2-4. 예약만 REST, 나머지는 이벤트 ([ADR 0016](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0016-product-sale-events-from-market.md))
@@ -63,14 +63,14 @@
 |---|---|---|
 | market → product 예약 | 내부 REST | 주문을 만들려면 예약 성공과 가격 변경(409 `PRICE_CHANGED`)을 바로 알아야 합니다 |
 | 판매 완료 · 결제 전 해제 · 판매 재개 | `market.<이름>.v1` 이벤트 | 결과를 기다릴 필요가 없고, Outbox · 재시도 · DLT 공통 방식을 씁니다. 대안(REST + market 재시도 스케줄러)은 늦게 커밋된 예약을 막을 수 없습니다 |
-| 처리 기준 | `orderId` | 다른 주문이 잡은 상품은 건드리지 않습니다. 바뀐 행이 0건이어도 정상 |
+| 처리 기준 | `orderId` | 다른 주문이 잡은 상품은 건드리지 않습니다. 바뀐 행이 0건이어도 정상으로 봅니다 |
 
 ### 2-5. 외부 호출은 트랜잭션 밖 (`TransactionTemplate`)
 
 | 사용처 | 방식 |
 |---|---|
 | 사진 검수 | 트랜잭션 1(검수할 상품 읽기) → 외부 호출(Moderation · Haiku) → 트랜잭션 2(조건부 UPDATE) |
-| 상품 검색 | OpenSearch를 기다리는 동안 DB 연결을 잡지 않고, DB 재조회 부분만 읽기 전용 트랜잭션 |
+| 상품 검색 | OpenSearch를 기다리는 동안 DB 연결을 잡지 않고, DB 재조회 부분만 읽기 전용 트랜잭션으로 묶습니다 |
 | 색인 | 색인 서비스 전체를 트랜잭션으로 묶지 않습니다 (#541) |
 
 `@Transactional`은 메서드 경계 단위라 중간의 외부 호출만 빼기 어렵습니다. `TransactionTemplate`으로 트랜잭션 구간을 코드에서 직접 정했습니다. 사진 검수의 선택 이유를 적은 별도 결정 기록은 없고, 위 내용은 코드와 PR 설명 기준입니다.

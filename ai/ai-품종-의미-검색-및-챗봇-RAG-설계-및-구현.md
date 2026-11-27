@@ -50,15 +50,19 @@
 
 ## 3. 설계 및 기술적 의사결정
 
+기준은 새 서버나 서비스 간 호출을 늘리지 않고 이미 있는 것을 쓰는 것이었습니다. 벡터는 ai DB의 pgvector, 상품 정보는 상품 이벤트로 받은 스냅샷, 답변 모델은 사진 검수에서 운영으로 확인된 Claude Haiku를 씁니다.
+
+판매 중 · 숨김 같은 상태는 벡터가 아니라 스냅샷 한 곳에서 관리합니다. 검색할 때 스냅샷과 조인해서 거르므로, 상태가 바뀌어도 벡터를 다시 만들 필요가 없고 두 곳의 값이 어긋나지 않습니다.
+
 | 결정 | 이유 | 검토한 대안 (ADR) |
 |---|---|---|
 | 품종 의미 검색을 챗봇과 따로 두기 | 챗봇이 보류여도 요건이 채워지고, 챗봇이 들어오면 같은 검색을 씁니다 | 챗봇에서만 제공 (0030) |
 | 벡터는 ai DB의 pgvector (HNSW 코사인) | 품종 벡터 · 인덱스가 이미 있어 새 서버 · 테이블이 없습니다 | OpenSearch k-NN: 운영 이미지에서 플러그인을 뺍니다 (0030) |
-| 임베딩 OpenAI `text-embedding-3-small` (1536) | 검수와 같은 OpenAI 키, Spring AI 기본 지원, 가장 저렴합니다 | 로컬 `multilingual-e5-small`: 재임베딩에 약 2GB, ai 파드 상한 640Mi에서 OOM ([ADR 0024](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0024-embedding-openai-text-embedding-3-small.md), #507) |
+| 임베딩 OpenAI `text-embedding-3-small` (1536) | 검수와 같은 OpenAI 키, Spring AI 기본 지원, 가장 저렴합니다 | 로컬 `multilingual-e5-small`: 재임베딩에 약 2GB가 필요해 ai 파드 상한 640Mi에서 OOM이 납니다 ([ADR 0024](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0024-embedding-openai-text-embedding-3-small.md), #507) |
 | 상품 글은 상품 이벤트 payload v3로 | ai는 이벤트로만 상품을 받음(product 호출 없음). 색인 리스너는 ID만 써서 칸을 더해도 영향이 없습니다 | ai가 product 내부 API로 조회: ADR 0021과 어긋납니다 (0031) |
 | 판매 중 · 숨김은 벡터에 두지 않고 스냅샷과 조인 | 상태가 한 곳에. 상태만 바뀐 이벤트는 임베딩을 부르지 않고, 팔린 상품은 바로 빠집니다 | 벡터 metadata에 상태 (0031) |
 | 답변 Claude Haiku 5.5 (`anthropic-java`, effort LOW) | 사진 검수와 같은 SDK · 모델 · 키라 운영에서 동작 확인됐습니다 | Spring AI `ChatClient` + OpenAI 채팅 모델: 운영 확인 안 됩니다 (0031) |
-| 대화 기록 직접 저장 (`chat_conversation` · `chat_message`) | 표 2개 · JDBC, 주인 확인과 같은 트랜잭션 | Redis: ai에 없습니다 (0031) |
+| 대화 기록 직접 저장 (`chat_conversation` · `chat_message`) | 표 2개와 JDBC로 끝나고, 주인 확인과 같은 트랜잭션에 둘 수 있습니다 | Redis: ai에 없습니다 (0031) |
 | 이어 묻기는 직전 질문을 앞에 붙여 검색 | 임베딩 1번 그대로, LLM으로 질문을 다시 쓰지 않습니다 | — |
 
 [ADR 0031](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0031-chatbot-rag-product-document-payload-v3.md)의 상태는 🟨 제안(「별도 브랜치, 머지는 팀이 정함」)이지만, 기준 커밋에는 #578로 머지돼 있습니다.
@@ -124,13 +128,13 @@ LIMIT :limit
 | 상황 | 처리 |
 |---|---|
 | 질문 임베딩 실패 · 3초 초과 | 재시도 없이 503. 추천 · 장바구니 · 상품 검색은 영향이 없습니다 |
-| Haiku 실패 · 10초 초과 | 고정 문장 + 찾은 상품 카드 (`answerGenerated=false`) |
-| `ANTHROPIC_API_KEY`가 없을 때 | 앱은 뜨고 Haiku를 부르지 않습니다, 로그 `llmCalls=0` → [[ai-트러블슈팅-챗봇-고정-문장-답변]] |
+| Haiku 실패 · 10초 초과 | 고정 문장과 찾은 상품 카드로 답합니다 (`answerGenerated=false`) |
+| `ANTHROPIC_API_KEY`가 없을 때 | 앱은 뜨지만 Haiku를 부르지 않습니다. 로그에 `llmCalls=0`이 남습니다 → [[ai-트러블슈팅-챗봇-고정-문장-답변]] |
 | 맞는 상품 0개 (「개업 선물」 같은 상황 질문) | 하한 없이 3개를 「대안」으로 프롬프트에 구분해 넣습니다 |
 | 다른 회원의 대화 · 없는 대화 | 403 · 404 |
 | 이벤트가 늦게 · 중복으로 올 때 | `productVersion`이 저장된 값보다 클 때만 반영, 임베딩은 저장된 최신 스냅샷 기준 |
 | 상품 임베딩 실패 | 1 · 2 · 4초 재시도 후 DLT (스냅샷은 이미 저장됨) |
-| payload v2로 저장된 옛 상품 | 다음 상품 이벤트 때 문서가 생김. 한 번에 채우는 재발행 API는 ⬜ 미구현 |
+| payload v2로 저장된 옛 상품 | 다음 상품 이벤트 때 문서가 생깁니다. 한 번에 채우는 재발행 API는 ⬜ 미구현입니다 |
 
 ## 7. 테스트 및 검증 결과
 
@@ -155,8 +159,8 @@ LIMIT :limit
 
 | 한계 | 후속 |
 |---|---|
-| 품종 · 상품 문서가 같은 양식이라 유사도가 0.3 안팎에 몰림. 품종 경계 폭 0.02 | 목록 밖 식물은 답변 규칙에서 한 번 더 거릅니다 |
-| 정답 상품이 5위로 밀리거나, 답변에 안 나온 상품 카드가 붙는 경우 (#303) | 하한을 올리면 정답이 빠져 0.28 유지 |
+| 품종 · 상품 문서가 같은 양식이라 유사도가 0.3 안팎에 몰립니다. 품종 경계 폭은 0.02입니다 | 목록 밖 식물은 답변 규칙에서 한 번 더 거릅니다 |
+| 정답 상품이 5위로 밀리거나, 답변에 안 나온 상품 카드가 붙기도 합니다 (#303) | 하한을 올리면 정답이 빠져 0.28을 유지합니다 |
 | 답변을 다 만든 뒤 한 번에 보냅니다 | #635 답변 스트리밍 (보류) |
 | 임베딩 캐시 · 병렬화가 없습니다 | #636 |
 | 대화 30일 정리 배치 | ⬜ 미구현 |

@@ -51,7 +51,7 @@ flowchart LR
 |---|---|---|
 | market → product | 내부 REST | 상품 일괄 조회, 예약 (가격이 바뀌었으면 409 `PRICE_CHANGED`) |
 | market → product | Kafka | 결제 완료 → `SOLD_OUT`, 결제 전 만료 · 실패 → `ACTIVE`, 취소 · 반품 → 판매 재개 |
-| member → product | Kafka | 회원 복제본, 탈퇴하면 판매 중 · 검수 중 · 반려 상품 `DELETED` |
+| member → product | Kafka | 회원 복제본을 저장하고, 탈퇴하면 판매 중 · 검수 중 · 반려 상품을 `DELETED`로 바꿉니다 |
 | product → ai · notification | Kafka (Outbox) | 상품 등록 · 수정 · 상태 변경, 검수 통과 · 반려 · 지연 알림 |
 | product → 다른 내부 서비스 | 없습니다 | product는 다른 내부 서비스를 동기 호출하지 않습니다 |
 

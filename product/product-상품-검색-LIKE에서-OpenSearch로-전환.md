@@ -32,12 +32,12 @@
 
 | 항목 | 내용 |
 |---|---|
-| 데이터 소유권 | 원본은 product의 PostgreSQL. OpenSearch는 언제든 다시 만들 수 있는 복사본 |
+| 데이터 소유권 | 원본은 product의 PostgreSQL입니다. OpenSearch는 언제든 다시 만들 수 있는 복사본입니다 |
 | 의존성 | product → OpenSearch (검색 · 색인). 다른 서비스는 OpenSearch를 직접 보지 않습니다 |
 | 색인 경로 | 상품 변경 → Outbox → `product.events.v1` → product 자기 리스너 → OpenSearch |
-| 장애 경계 | OpenSearch가 죽어도 상품 저장은 성공, 검색은 DB `LIKE`로 대체 |
+| 장애 경계 | OpenSearch가 죽어도 상품 저장은 성공하고, 검색은 DB `LIKE`로 대체합니다 |
 | 비용 | 데이터 서버에 OpenSearch 컨테이너(힙 512MB · 메모리 1200MB). 별도 서버는 없습니다 |
-| 검토한 대안 | Elasticsearch(라이선스 · 메모리), 저장할 때 직접 색인(장애가 저장 실패로 번짐) → [ADR 0005](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0005-opensearch-pgvector-external-embedding.md) |
+| 검토한 대안 | Elasticsearch는 라이선스 · 메모리 때문에, 저장할 때 직접 색인은 장애가 저장 실패로 번져서 버렸습니다 → [ADR 0005](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0005-opensearch-pgvector-external-embedding.md) |
 
 ## 3. 처리 흐름과 전환 절차
 
@@ -52,8 +52,8 @@ flowchart LR
 | 단계 | 호환성 · 롤백 |
 |---|---|
 | 색인 먼저 배포 (#541) | 검색은 아직 `LIKE`라 색인이 틀려도 사용자 영향은 없습니다 |
-| 전체 색인으로 기존 상품 채우기 | 상품을 id 순서로 500개씩 bulk, 외부 버전이라 이벤트 색인과 겹쳐도 안전 |
-| 검색 전환 (#547) | 응답 형식은 DB 조회와 같음(ID만 받고 DB에서 재조회, #547). OpenSearch 문제면 자동으로 `LIKE` |
+| 전체 색인으로 기존 상품 채우기 | 상품을 id 순서로 500개씩 bulk로 씁니다. 외부 버전이라 이벤트 색인과 겹쳐도 안전합니다 |
+| 검색 전환 (#547) | 응답 형식은 DB 조회와 같습니다(ID만 받고 DB에서 재조회, #547). OpenSearch에 문제가 생기면 자동으로 `LIKE`로 대체합니다 |
 | 매핑 변경 (#557) | 새 인덱스 `products_v{n+1}`을 채운 뒤 alias만 옮김. 실패하면 새 인덱스를 지우고 alias 그대로. 재색인 전에는 새 필드(`.word`)로 안 찾힐 뿐 검색은 됩니다 |
 
 ## 4. 검증 및 남은 작업
@@ -90,7 +90,7 @@ flowchart LR
 | 장애 시 대체 (상품 1만) | 결과 |
 |---|---|
 | OpenSearch 멈춤 (연결 거부) | 20 ~ 160 rps 모두 오류 0, p50이 `LIKE` 강제보다 약 5ms 느립니다 |
-| OpenSearch 일시정지 (연결은 되고 응답 없음) | **실패**: 10 rps에서 처리 1.9 rps · 76%가 60초 초과 → #587로 고침 (오류 0%) → [[product-트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] |
+| OpenSearch 일시정지 (연결은 되고 응답 없음) | **실패**: 10 rps에서 처리 1.9 rps, 요청의 76%가 60초를 넘겼습니다. #587로 고쳐 오류 0%가 됐습니다 → [[product-트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] |
 
 ### 미검증 범위 · 한계
 
@@ -99,7 +99,7 @@ flowchart LR
 | 절대값 | 부하 도구와 대상이 한 기계라 운영과 다름. `LIKE`와 OpenSearch의 상대 비교로만 봅니다 |
 | 같은 기능의 비교가 아닌 점 | `LIKE`는 제목 · 품종명만, OpenSearch는 별칭 · 학명 · 설명 · 오타 허용까지 찾습니다 → 「전환 전 경로 vs 지금 경로」 비교 |
 | Gateway | 거치지 않고 product에 바로 보냅니다 |
-| 낮은 단계의 p50 | 20 rps가 높은 단계보다 p50이 높게 나옴(요청 간격이 길어 CPU · 연결이 쉬는 영향으로 봄). 같은 단계끼리만 비교 |
+| 낮은 단계의 p50 | 20 rps가 높은 단계보다 p50이 높게 나왔습니다(요청 간격이 길어 CPU · 연결이 쉬는 영향으로 봅니다). 같은 단계끼리만 비교합니다 |
 | 운영 측정 | 미실행. 운영에서 검색 단계별 p50 · p95를 보는 지표(`product_search_stage_seconds`)와 스크립트는 #649로 머지, 측정 · 결과 표는 #634에서 진행 중 |
 
 ## 5. 참고 자료

@@ -36,8 +36,8 @@
 
 | 조치 | 선택 이유 | 코드 |
 |---|---|---|
-| 쿼리에서 정렬 규칙을 직접 지정 `ko-x-icu` | 운영 · 테스트 이미지 모두에 있는 규칙. DB 마이그레이션 없이 해결 | [`SpeciesSpecifications.java#L23`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/species/infrastructure/SpeciesSpecifications.java#L23) |
-| 「기타」(id 218)는 맨 뒤 | 목록에 없는 식물용 선택지라 마지막에 | [`SpeciesSpecifications.java#L44-L51`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/species/infrastructure/SpeciesSpecifications.java#L44-L51) |
+| 쿼리에서 정렬 규칙을 직접 지정 `ko-x-icu` | 운영 · 테스트 이미지 모두에 있는 규칙이라 DB 마이그레이션 없이 해결됩니다 | [`SpeciesSpecifications.java#L23`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/species/infrastructure/SpeciesSpecifications.java#L23) |
+| 「기타」(id 218)는 맨 뒤 | 목록에 없는 식물용 선택지라 마지막에 둡니다 | [`SpeciesSpecifications.java#L44-L51`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/species/infrastructure/SpeciesSpecifications.java#L44-L51) |
 | `SpeciesSearchRequest.defaultSort()` 삭제 | 남겨 두면 Spring Data가 위 정렬을 덮어씁니다 | — |
 | 공통 `PagingRequest`는 그대로 | 다른 서비스에는 영향이 없습니다 | — |
 
