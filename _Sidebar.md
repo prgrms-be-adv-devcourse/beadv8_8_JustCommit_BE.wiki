@@ -34,3 +34,5 @@
 **infra**
 - [[서버 구성 · 배포|infra-서버-구성-및-배포]]
 - [[관측 구성|infra-관측-구성-설계-및-구현]]
+- 트러블슈팅
+  - [[Gateway 과부하 OOMKilled|infra-트러블슈팅-Gateway-과부하-OOMKilled]]
