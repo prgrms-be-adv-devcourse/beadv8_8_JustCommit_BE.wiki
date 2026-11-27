@@ -36,3 +36,4 @@
 - [[관측 구성|infra-관측-구성-설계-및-구현]]
 - 트러블슈팅
   - [[Gateway 과부하 OOMKilled|infra-트러블슈팅-Gateway-과부하-OOMKilled]]
+  - [[Tempo 컴팩션 OOMKilled|infra-트러블슈팅-Tempo-컴팩션-OOMKilled]]
