@@ -75,7 +75,7 @@ compactor:
 
 1. 새 설정으로 임시 컨테이너를 띄워 밀린 컴팩션을 끝냈습니다. 이때 메모리는 최대 약 330MiB였고 OOM은 없었습니다.
 2. 원래 `replant-tempo`는 `docker update --memory 384m`로 한도만 올려 재시작했습니다.
-3. compose 파일 값(`GOMEMLIMIT` · 컴팩션 상한)은 서버 체크아웃을 develop으로 갱신한 뒤 `docker compose ... up -d tempo`로 적용할 예정이었습니다.
+3. 서버 체크아웃을 develop으로 갱신한 뒤 `docker compose ... up -d tempo`로 compose 값(`GOMEMLIMIT` · 컴팩션 상한)을 적용했습니다. 이 단계는 이슈에 기록되지 않아, 11/27 문서 작성 중 운영 서버를 조회해 확인했습니다(4절).
 
 데이터 서버는 컨테이너 한도 합계가 이미 물리 메모리를 넘어 스왑을 씁니다. Tempo에 더한 128MiB는 여유 메모리 약 1.2GB 안에 들어갑니다([PR #680](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/680) 「To Reviewers」). 바뀐 한도는 [deploy.md 「메모리」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/docs/infra/deploy.md#L19)에도 적었습니다.
 
@@ -84,14 +84,13 @@ compactor:
 | 시나리오 | 환경·확인 방법 | 결과 | 근거 |
 | --- | --- | --- | --- |
 | 밀린 컴팩션 처리 | 운영 데이터 서버, 새 설정의 임시 컨테이너 | 통과 (최대 약 330MiB, OOM 없음) | PR #680 |
-| 반영 뒤 재시작 | 운영, `replant-tempo` 재시작 횟수 · 메모리 | 통과 (재시작 0, 메모리 약 60MiB) | PR #680 |
+| 반영 뒤 재시작 (한도만 올린 직후) | 운영, `replant-tempo` 재시작 횟수 · 메모리 | 통과 (재시작 0, 메모리 약 60MiB) | PR #680 |
 | 추적 수집 재개 | 운영, Tempo 검색 · 앱 서버 Alloy 로그 | 통과 (새 추적이 검색됨, Alloy `sending queue is full` 에러가 06:09 UTC 이후 멈춤) | PR #680 |
-| compose 값(`GOMEMLIMIT` · 컴팩션 상한) 운영 적용 | 서버 체크아웃 갱신 뒤 `up -d tempo` | 확인 필요 | #679의 마지막 To-do가 체크되지 않은 채 이슈가 닫혔습니다. 운영 `replant-tempo`에 이 값이 들어갔는지 기록이 없습니다. |
-| 이 문서 작성 중 재확인 | — | 미실행 | 운영 서버에 접속하지 않았습니다. |
+| compose 값(`GOMEMLIMIT` · 컴팩션 상한) 운영 적용 | 운영 데이터 서버, 2026-11-27 17:11 KST 읽기 전용 조회(`docker inspect replant-tempo` · 서버 `tempo.yml` · `docker stats`) | 통과 (`GOMEMLIMIT=300MiB`, 한도 384MiB, 서버 체크아웃 `ab822eb4`의 `tempo.yml`에 컴팩션 상한 50MiB · 30만, 06:31 UTC 시작 뒤 재시작 0 · OOMKilled 아님, 사용 226.7MiB) | 문서 작성 중 직접 조회 |
+| Alloy → Tempo 전송 | 운영 앱 서버, 같은 시각 `replant-alloy` 로그 조회 | 통과 (Tempo 연결 실패 · `sending queue is full`은 06:09 UTC가 마지막, 그 뒤 0건) | 문서 작성 중 직접 조회 |
 
 | 남은 영향 | 내용 |
 | --- | --- |
-| compose 값 미적용 가능성 | 위 「확인 필요」 항목이 적용되지 않았다면, 운영 Tempo는 384MiB 한도만 올라간 상태로 컴팩션 상한이 기본값입니다. 다음 부하 측정 뒤 같은 OOM이 다시 날 수 있어 적용 여부를 먼저 확인해야 합니다. |
 | 사라진 추적 | 재시작이 반복되던 동안의 분산 추적은 복구할 수 없습니다. Gateway 재측정(11/27) 때도 추적이 저장되지 않았습니다. |
 | 부하 측정 비교 | Gateway 재측정 때 Tempo가 재시작 중이었고, MSA 운영 측정(#629) 때는 Tempo가 데이터 서버 CPU 67~72%를 썼습니다. 그래서 두 측정의 데이터 서버 CPU는 그대로 비교하지 않습니다. |
 | 재발 감지 | 데이터 서버 메모리 알림은 서버 전체 메모리 90% 기준이라 컨테이너 하나의 반복 재시작은 바로 잡지 못합니다. 이번에도 알림이 아니라 AI 요약으로 발견했습니다. 정리 기준 커밋에는 컨테이너 재시작 횟수를 보는 알림 규칙이 없습니다. |
