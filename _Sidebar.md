@@ -17,3 +17,10 @@
 - [[품종 의미 검색 · 챗봇 (RAG)|ai-품종-의미-검색-및-챗봇-RAG-설계-및-구현]]
 - 트러블슈팅
   - [[챗봇 고정 문장 답변|ai-트러블슈팅-챗봇-고정-문장-답변]]
+
+**member**
+- [Spring Security · JWT 인증인가 설계](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/Spring-Security-%C2%B7-JWT-%EC%9D%B8%EC%A6%9D%EC%9D%B8%EA%B0%80-%EC%84%A4%EA%B3%84>)
+- [카카오 소셜 로그인 및 연결 해제 웹훅 구현 기록](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%EC%B9%B4%EC%B9%B4%EC%98%A4-%EC%86%8C%EC%85%9C-%EB%A1%9C%EA%B7%B8%EC%9D%B8-%EB%B0%8F-%EC%97%B0%EA%B2%B0-%ED%95%B4%EC%A0%9C-%EC%9B%B9%ED%9B%85-%EA%B5%AC%ED%98%84-%EA%B8%B0%EB%A1%9D>)
+- [계좌 변경 및 HMAC 기반 중복 검증](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%EA%B3%84%EC%A2%8C-%EB%B3%80%EA%B2%BD-%EB%B0%8F-HMAC-%EA%B8%B0%EB%B0%98-%EC%A4%91%EB%B3%B5-%EA%B2%80%EC%A6%9D>)
+- [인증 메일 비동기 발송 설계 및 구현](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%EC%9D%B8%EC%A6%9D-%EB%A9%94%EC%9D%BC-%EB%B9%84%EB%8F%99%EA%B8%B0-%EB%B0%9C%EC%86%A1-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B5%AC%ED%98%84>)
+- [회원 탈퇴 및 개인정보 익명화 · 재가입 제한](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%ED%9A%8C%EC%9B%90-%ED%83%88%ED%87%B4-%EB%B0%8F-%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4-%EC%9D%B5%EB%AA%85%ED%99%94-%C2%B7-%EC%9E%AC%EA%B0%80%EC%9E%85-%EC%A0%9C%ED%95%9C>)
