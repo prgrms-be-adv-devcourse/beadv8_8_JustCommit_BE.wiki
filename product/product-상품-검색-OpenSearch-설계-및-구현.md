@@ -13,9 +13,9 @@
 | 상품 이벤트로 OpenSearch 색인, 관리자 전체 색인 API | #541 |
 | `GET /api/v1/products` 키워드 검색을 OpenSearch로, 장애 시 DB `LIKE`로 대체 | #547 |
 | 오타 허용 · 설명 검색 · alias 무중단 재색인 API | #557 |
-| 응답 없는 OpenSearch에서도 대체가 동작하도록 연결 풀 · 동시 검색 상한 | #587 → [[트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] |
+| 응답 없는 OpenSearch에서도 대체가 동작하도록 연결 풀 · 동시 검색 상한 | #587 → [[product-트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] |
 
-전환 전후 성능은 [[상품-검색-LIKE에서-OpenSearch로-전환]]에 있습니다.
+전환 전후 성능은 [[product-상품-검색-LIKE에서-OpenSearch로-전환]]에 있습니다.
 
 ## 2. 요구사항 및 정책
 
@@ -23,8 +23,8 @@
 |---|---|
 | 검색 대상 | `ACTIVE` · `PAYMENT_PENDING` · `SOLD_OUT`이면서 숨김이 아닌 상품 (`onSale=true`면 `ACTIVE`만) |
 | 찾는 곳 · 가중치 | 제목 3 > 품종명 · 별칭 · 학명 2 > 설명 1 |
-| 정규화 | 띄어쓰기 · 기호 · 대소문자 무시 ("몬 스테라" → 몬스테라). 한글 ↔ 영문은 별칭 · 학명 필드로 찾음 |
-| 오타 허용 | 1 ~ 2글자 정확히, 3 ~ 5글자 1글자, 6글자 이상 2글자 차이 (`AUTO:3,6`). 오타로 맞으면 가중치 절반. 설명은 오타 허용 안 함 |
+| 정규화 | 띄어쓰기 · 기호 · 대소문자 무시 ("몬 스테라" → 몬스테라). 한글 ↔ 영문은 별칭 · 학명 필드로 찾습니다 |
+| 오타 허용 | 1 ~ 2글자 정확히, 3 ~ 5글자 1글자, 6글자 이상 2글자 차이 (`AUTO:3,6`). 오타로 맞으면 가중치 절반. 설명은 오타 허용 안 합니다 |
 | 정렬 · 페이지 | 관련도(기본) · 최신 · 가격 낮은순 · 높은순, 기본 20 · 최대 50 |
 | DB로 가는 경우 | 키워드가 없거나 판매자 상점(`sellerId`) 조회 |
 | 범위 밖 | 사진 검색 · 초성 검색 · 자동완성 |
@@ -36,13 +36,13 @@
 | 결정 | 이유 | 검토한 대안 |
 |---|---|---|
 | 검색은 OpenSearch | 킥오프 필수 요건, Elasticsearch는 라이선스 · 메모리 | Elasticsearch ([ADR 0005](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0005-opensearch-pgvector-external-embedding.md)) |
-| 색인은 이벤트(`product.events.v1`)로 | 저장할 때 직접 색인하면 OpenSearch 장애가 상품 저장 실패로 번짐 | 저장할 때 직접 색인 (ADR 0005) |
-| 리스너는 상품 ID만 쓰고 DB에서 다시 읽음 | 중복 · 순서가 바뀐 이벤트도 결과가 같음 | payload 값으로 색인 |
-| 외부 버전(`version_type=external`) = 상품 `version` | 전체 색인과 이벤트 색인이 겹쳐도 옛 값이 새 값을 덮지 않음 | — |
-| OpenSearch에서는 ID · 개수만, 화면 값은 DB에서 | 응답 형식이 DB 조회와 같고, 색인 지연 중 숨김 · 상태가 바뀐 상품을 한 번 더 거름 | 문서 값을 그대로 응답 |
-| 판매자 상점은 DB 조회 | 시안에 상점 안 검색창이 없고, 판매 완료 개수가 정확해야 함. 매핑에 판매자를 넣지 않아 재색인이 필요 없었음 (#547) | 문서에 `sellerId` 색인 |
+| 색인은 이벤트(`product.events.v1`)로 | 저장할 때 직접 색인하면 OpenSearch 장애가 상품 저장 실패로 번집니다 | 저장할 때 직접 색인 (ADR 0005) |
+| 리스너는 상품 ID만 쓰고 DB에서 다시 읽기 | 중복 · 순서가 바뀐 이벤트도 결과가 같습니다 | payload 값으로 색인 |
+| 외부 버전(`version_type=external`) = 상품 `version` | 전체 색인과 이벤트 색인이 겹쳐도 옛 값이 새 값을 덮지 않습니다 | — |
+| OpenSearch에서는 ID · 개수만, 화면 값은 DB에서 | 응답 형식이 DB 조회와 같고, 색인 지연 중 숨김 · 상태가 바뀐 상품을 한 번 더 거릅니다 | 문서 값을 그대로 응답 |
+| 판매자 상점은 DB 조회 | 시안에 상점 안 검색창이 없고, 판매 완료 개수가 정확해야 합니다. 매핑에 판매자를 넣지 않아 재색인이 필요 없었습니다 (#547) | 문서에 `sellerId` 색인 |
 | 오타는 `.word` 하위 필드에서 | nori가 모르는 단어를 다르게 자름("몬스테러" → 몬스 + 테러) → 공백으로만 자른 필드에서 비교 (#557) | 본 필드에 `fuzziness` |
-| alias `products` → `products_v{n}` | 매핑을 바꿀 때 새 인덱스를 채운 뒤 alias만 옮겨 검색을 멈추지 않음 | 인덱스를 지우고 다시 만듦 |
+| alias `products` → `products_v{n}` | 매핑을 바꿀 때 새 인덱스를 채운 뒤 alias만 옮겨 검색을 멈추지 않습니다 | 인덱스를 지우고 다시 만들기 |
 
 트레이드오프: 색인은 비동기라 반영까지 몇 초 걸릴 수 있습니다. 대신 상품 저장은 OpenSearch 상태와 관계없이 성공합니다.
 
@@ -139,41 +139,41 @@ client.index(request -> request
 
 | 상황 | 처리 |
 |---|---|
-| 같은 이벤트가 두 번 옴 | 문서 ID = 상품 ID, DB 최신 값으로 덮어써 결과가 같음 |
-| 전체 색인이 옛 버전을 늦게 씀 | 외부 버전 409 → 건너뜀 (성공으로 봄) |
-| 삭제 뒤 옛 버전 쓰기가 늦게 옴 | 외부 버전 삭제 표시(tombstone)가 잠시 남아 막힘 |
-| OpenSearch가 늦게 떠서 alias가 없음 | `require_alias`로 쓰기 실패 → 소비 재시도(1 · 2 · 4초) → `product.events.v1.DLT`, 전체 색인으로 맞춤 |
-| 색인 중 OpenSearch 장애 | 상품 저장은 Outbox까지라 등록 · 수정 API는 성공, 색인만 늦어짐 |
+| 같은 이벤트가 두 번 올 때 | 문서 ID = 상품 ID, DB 최신 값으로 덮어써 결과가 같습니다 |
+| 전체 색인이 옛 버전을 늦게 쓸 때 | 외부 버전 409 → 건너뜁니다 (성공으로 봅니다) |
+| 삭제 뒤 옛 버전 쓰기가 늦게 올 때 | 외부 버전 삭제 표시(tombstone)가 잠시 남아 막힙니다 |
+| OpenSearch가 늦게 떠서 alias가 없을 때 | `require_alias`로 쓰기 실패 → 소비 재시도(1 · 2 · 4초) → `product.events.v1.DLT`, 전체 색인으로 맞춥니다 |
+| 색인 중 OpenSearch 장애 | 상품 저장은 Outbox까지라 등록 · 수정 API는 성공, 색인만 늦어집니다 |
 | 검색 중 OpenSearch 장애 | 경고 로그(검색어 원문 대신 길이만) 후 DB `LIKE`(제목 · 품종명, 최신순) |
 | 전체 색인 · 재색인 동시 요청 | 한 서버 안에서 하나만, 진행 중이면 409 `SEARCH_INDEXING_IN_PROGRESS` |
-| 상품 DB를 비우고 다시 시작 | 남은 문서의 버전이 더 커서 건너뜀 → 인덱스(`products_v*`)도 지운 뒤 앱 재시작 |
+| 상품 DB를 비우고 다시 시작 | 남은 문서의 버전이 더 커서 건너뜁니다 → 인덱스(`products_v*`)도 지운 뒤 앱 재시작 |
 
 ## 7. 테스트 및 검증 결과
 
 | 시나리오 | 환경·확인 방법 | 결과 | 근거 |
 |---|---|---|---|
 | "몬 스테라" 관련도순 · "몬스테러" 오타 허용 · 검수 중 · 숨김 · 삭제 제외 · 필터 · 가격 정렬 · 판매자 상점 · 깊은 페이지 · 응답 없음 대체 · 동시에 몰릴 때 0.2초 뒤 대체 · 재색인 중에도 검색 응답 | `ProductSearchIntegrationTest` (Testcontainers PostgreSQL + OpenSearch), 기준 커밋 로컬 실행 | 통과 (10개) | `./gradlew :services:product:test`, 2026-11-27 |
-| 연결 거부 · 연결 시간 초과는 2번, 읽기 시간 초과 · 풀 대기 초과는 1번 시도, 상한이 차면 0.2초 뒤 대체 | `OpenSearchProductSearchTest`, 기준 커밋 로컬 | 통과 (6개) | 같음 |
-| 색인 · 삭제 · 전체 색인 · 재색인 실패 시 중단 | `ProductIndexServiceTest`, `ProductSearchIndexListenerTest` | 통과 (7개 · 6개) | 같음 |
-| 숨김 → 검색 제외 → 해제 → 다시 노출 (S-C02) | `ProductSearchIndexScenarioTest` | 통과 (6개) | 같음 |
+| 연결 거부 · 연결 시간 초과는 2번, 읽기 시간 초과 · 풀 대기 초과는 1번 시도, 상한이 차면 0.2초 뒤 대체 | `OpenSearchProductSearchTest`, 기준 커밋 로컬 | 통과 (6개) | 위와 같습니다 |
+| 색인 · 삭제 · 전체 색인 · 재색인 실패 시 중단 | `ProductIndexServiceTest`, `ProductSearchIndexListenerTest` | 통과 (7개 · 6개) | 위와 같습니다 |
+| 숨김 → 검색 제외 → 해제 → 다시 노출 (S-C02) | `ProductSearchIndexScenarioTest` | 통과 (6개) | 위와 같습니다 |
 | PR 머지 시점 CI | GitHub Actions `build` · `JUnit Test Report` | 통과 | #541 · #547 · #557 · #587 checks |
-| 상품 10만 개 검색 p95, 80 rps 검색 중 재색인 | 로컬 k6, [[상품-검색-LIKE에서-OpenSearch로-전환]] | 관찰값: p95 18ms(40 rps) · 재색인 중 오류 0 | [`perf/README.md`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/perf/README.md) |
+| 상품 10만 개 검색 p95, 80 rps 검색 중 재색인 | 로컬 k6, [[product-상품-검색-LIKE에서-OpenSearch로-전환]] | 관찰값: p95 18ms(40 rps) · 재색인 중 오류 0 | [`perf/README.md`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/perf/README.md) |
 | 운영 검색 단계별 p50 · p95 (#634) | 운영 Prometheus | 미실행 (지표 · 스크립트만 머지, 측정은 이슈 진행 중) | [#649](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/649) |
 
 기준 커밋 전체 결과: product 484개 중 483개 통과 · 1개 건너뜀(실측용 `LiveReviewCalibrationTest`, 키 · 사진 필요) · 실패 0.
 
 ## 8. 트러블슈팅
 
-- [[트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] — 연결은 되고 응답이 없을 때 `LIKE` 대체가 동작하지 않던 문제 (#587)
+- [[product-트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] — 연결은 되고 응답이 없을 때 `LIKE` 대체가 동작하지 않던 문제 (#587)
 
 ## 9. 한계 및 개선 사항
 
 | 한계 | 후속 |
 |---|---|
-| 재색인이 동기 실행이라 DB 전체를 두 번 읽음 | 상품이 많아지면 비동기 · 변경분 반영 검토 (문서에 기록) |
-| 서버가 여럿이면 다른 서버의 전체 색인과 재색인이 겹치는 것을 막지 못함 | 운영 절차: 재색인 중에는 전체 색인을 부르지 않음 |
-| `LIKE` 대체는 관련도 · 오타 · 한국어 분석 없음 | 장애 중 품질 저하를 감수 |
-| 동시 검색 상한 20을 넘는 순간 부하는 `LIKE` 결과가 나감 | 바꾸려면 `custom.search.opensearch.max-connections` 한 값 |
+| 재색인이 동기 실행이라 DB 전체를 두 번 읽습니다 | 상품이 많아지면 비동기 · 변경분 반영 검토 (문서에 기록) |
+| 서버가 여럿이면 다른 서버의 전체 색인과 재색인이 겹치는 것을 막지 못합니다 | 운영 절차: 재색인 중에는 전체 색인을 부르지 않습니다 |
+| `LIKE` 대체에는 관련도 · 오타 · 한국어 분석이 없습니다 | 장애 중 품질 저하를 감수 |
+| 동시 검색 상한 20을 넘는 순간 부하에는 `LIKE` 결과가 나갑니다 | 바꾸려면 `custom.search.opensearch.max-connections` 한 값 |
 
 ## 10. 참고 자료
 

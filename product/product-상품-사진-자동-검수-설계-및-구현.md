@@ -14,7 +14,7 @@ replant는 개인이 키운 식물을 파는 C2C 마켓입니다. 국내법(야�
 | 실판매 사진 실측으로 판정 규칙 3개 조정 | #458 |
 | 관리자 확인 API, 24시간 기한 자동 반려 | #471 |
 | 이의 신청, 재검수 2회, 판매자 검수 기록 조회, 기한 초과 재요청 | #473 |
-| 업로드 7.5MB 제한, 외부 API 4xx는 재처리 안 함 | #597 → [[트러블슈팅-큰-사진의-검수-실패]] |
+| 업로드 7.5MB 제한, 외부 API 4xx는 재처리하지 않기 | #597 → [[product-트러블슈팅-큰-사진의-검수-실패]] |
 
 ## 2. 요구사항 및 정책
 
@@ -22,7 +22,7 @@ replant는 개인이 키운 식물을 파는 C2C 마켓입니다. 국내법(야�
 |---|---|
 | 검수 시점 | 등록 · 사진 수정 때 비동기. 상품은 `REVIEW_PENDING`, 검수 버전(`review_version`) +1 |
 | 판매 중 상품의 글만 수정 | 사진 검수 없이 글 Moderation · 금지어 대조만 (판매 유지, 걸리면 `REJECTED`, 관리자 확인이면 `REVIEW_PENDING`) |
-| 외부 API 장애 | 자동 통과 · 자동 반려 없음. 5분 간격 최대 3회 재처리 뒤 관리자 확인 |
+| 외부 API 장애 | 자동 통과 · 자동 반려는 하지 않습니다. 5분 간격 최대 3회 재처리 뒤 관리자 확인 |
 | 관리자 확인 기한 | 12시간 「지연」 표시 · 관리자 알림, 24시간 `REVIEW_EXPIRED` 자동 반려 (자동 승인 없음) |
 | 재검수 · 이의 신청 | 재검수 2회, 자동 반려는 수정 없이 이의 신청 1회(메모 200자) |
 | 비용 보호 | 판매자당 검수 중 동시 5개 · 하루 등록 20건 · 하루 사진 검수 30회, 최근 7일 반려 5건 이상이면 외부 API 없이 관리자 확인 |
@@ -34,11 +34,11 @@ replant는 개인이 키운 식물을 파는 C2C 마켓입니다. 국내법(야�
 
 | 결정 | 이유 | 검토한 대안 |
 |---|---|---|
-| 유해 검사 OpenAI Moderation(`omni-moderation-latest`), 식물 식별 Claude Haiku | AWS 승인이 필요 없고, Haiku가 식물 여부 · 판매 형태 · 품종 후보 3개를 한 번에 줌 | Rekognition + Plant.id(ADR 0009: AWS 허용 목록 밖 · 크레딧 · 판매 형태 판별 없음), 로컬 LLM(메모리 부족) → [ADR 0012](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0012-review-moderation-haiku.md) |
+| 유해 검사 OpenAI Moderation(`omni-moderation-latest`), 식물 식별 Claude Haiku | AWS 승인이 필요 없고, Haiku가 식물 여부 · 판매 형태 · 품종 후보 3개를 한 번에 줍니다 | Rekognition + Plant.id(ADR 0009: AWS 허용 목록 밖 · 크레딧 · 판매 형태 판별 없음), 로컬 LLM(메모리 부족) → [ADR 0012](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0012-review-moderation-haiku.md) |
 | 금지 품종은 `banned_species`로 따로 | 품종 목록(판매 가능 215종)과 섞이지 않게, 법령 학명을 속 · 종 · 변종 단위로 대조 | — |
-| 비동기(Kafka `product.review.v1`) | 외부 호출이 수 초라 등록 API를 붙잡지 않음 | — |
-| 외부 호출은 트랜잭션 밖 | 읽기 트랜잭션 → 외부 호출 → 조건부 UPDATE 트랜잭션. 호출 중 DB 연결을 잡지 않음 | — → [[product-이벤트와-트랜잭션-설계]] |
-| 기준값 0.3 · 0.7 유지 | Haiku 5.5 확신도가 0.8 · 0.85 · 0.93에 몰려 0.7을 옮겨도 금지 · 합법을 가를 수 없음 (#458) | 기준값 조정 |
+| 비동기(Kafka `product.review.v1`) | 외부 호출이 수 초라 등록 API를 붙잡지 않습니다 | — |
+| 외부 호출은 트랜잭션 밖 | 읽기 트랜잭션 → 외부 호출 → 조건부 UPDATE 트랜잭션. 호출 중 DB 연결을 잡지 않습니다 | — → [[product-이벤트와-트랜잭션-설계]] |
+| 기준값 0.3 · 0.7 유지 | Haiku 5.5 확신도가 0.8 · 0.85 · 0.93에 몰려 0.7을 옮겨도 금지 · 합법을 가를 수 없습니다 (#458) | 기준값 조정 |
 | 같은 속 금지 후보는 관리자 확인 (#458) | 덴드로비움 ↔ 석곡, 아비스 ↔ 파초일엽은 사진으로 가르기 어려움. 정상 잘못 반려 49 → 32건 | 그대로 반려하고 이의 신청으로 풀기 |
 | 재검수 1회 → 2회 | 실측에서 정상 상품 9%가 잘못 반려. 1회 제한은 삭제 후 재등록으로 우회돼 막는 효과도 작음. 추가 비용 한 상품 약 2원 | 1회 유지 |
 
@@ -87,7 +87,7 @@ sequenceDiagram
 | 트랜잭션 1 → 외부 호출 → 트랜잭션 2 | [`ImageReviewService.java#L167-L174`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/review/application/ImageReviewService.java#L167-L174) |
 | 조건부 반영 · 재처리 · `STALE` | [`ImageReviewService.java#L275-L312`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/review/application/ImageReviewService.java#L275-L312) |
 | 재처리 간격 · 멈춘 요청 30분 | [`ImageReviewService.java#L62-L66`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/review/application/ImageReviewService.java#L62-L66) |
-| Haiku 4xx는 재처리 안 함 | [`HaikuPlantIdentifier.java#L34-L35`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/review/infrastructure/HaikuPlantIdentifier.java#L34-L35) · [`#L72-L75`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/review/infrastructure/HaikuPlantIdentifier.java#L72-L75) |
+| Haiku 4xx는 재처리하지 않기 | [`HaikuPlantIdentifier.java#L34-L35`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/review/infrastructure/HaikuPlantIdentifier.java#L34-L35) · [`#L72-L75`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/review/infrastructure/HaikuPlantIdentifier.java#L72-L75) |
 | 업로드 7.5MB | [`ProductImageService.java#L23`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/image/application/ProductImageService.java#L23) |
 
 결과 반영은 「그사이 상품이 바뀌지 않았을 때만」입니다.
@@ -104,26 +104,26 @@ if (productRepository.applyReviewResult(target.productId(), target.reviewVersion
 
 | 상황 | 처리 |
 |---|---|
-| 같은 검수 요청이 두 번 옴 | `IMAGE_REVIEW`가 기대한 상태(`REQUESTED`)가 아니면 건너뜀 |
+| 같은 검수 요청이 두 번 올 때 | `IMAGE_REVIEW`가 기대한 상태(`REQUESTED`)가 아니면 건너뜁니다 |
 | 검수 중 판매자가 수정 · 삭제 | 조건부 UPDATE 0건 → `STALE`, 새 검수 버전이 따로 진행 |
 | 외부 API 5xx · 408 · 429 · 시간 초과 · 해석 불가 | `ENGINE_ERROR`, 5분마다 같은 검수 버전으로 최대 3회 (횟수 · 하루 제한에 세지 않음) |
 | 외부 API 4xx(408 · 429 제외) · 키 없음 | 재처리 0회로 바로 관리자 확인, `ERROR` 로그 (모든 상품에 걸릴 수 있는 설정 오류를 알아채려고) |
-| 결과 반영 중 DB 오류로 메시지가 DLT로 감 | 30분 넘게 `REQUESTED`인 건을 재처리 스케줄러가 맡음 |
+| 결과 반영 중 DB 오류로 메시지가 DLT로 갈 때 | 30분 넘게 `REQUESTED`인 건을 재처리 스케줄러가 맡습니다 |
 | 두 관리자가 동시에 처리 | 검수 기록 행 잠금, 늦은 쪽 409 `REVIEW_ALREADY_PROCESSED` |
 | 관리자 처리 전에 판매자가 수정 | 409 `REVIEW_OUTDATED` |
-| 24시간 지남 | `REVIEW_EXPIRED` 자동 반려. 판매자 잘못이 아니라 재검수 · 등록 제한에 세지 않고 같은 내용으로 재요청 가능 |
+| 24시간이 지났을 때 | `REVIEW_EXPIRED` 자동 반려. 판매자 잘못이 아니라 재검수 · 등록 제한에 세지 않고 같은 내용으로 재요청 가능 |
 
 ## 7. 테스트 및 검증 결과
 
 | 시나리오 | 환경·확인 방법 | 결과 | 근거 |
 |---|---|---|---|
 | 판정 순서 · 같은 속 예외 · 2 · 3순위 0.1 | `ReviewJudgeTest`, 기준 커밋 로컬 | 통과 (14개) | `./gradlew :services:product:test`, 2026-11-27 |
-| 속 동의어 · 한글 이름 일치 | `SpeciesMatcherTest` | 통과 (5개) | 같음 |
-| 등록 → 검수 → 반영, `STALE`, 엔진 오류 재처리, 4xx 재처리 안 함, 멈춘 요청 | `ImageReviewServiceIntegrationTest` (Testcontainers) | 통과 (30개) | 같음 |
-| 관리자 통과 · 반려 · 동시 처리 · 기한 | `AdminImageReviewServiceIntegrationTest` | 통과 (21개) | 같음 |
-| 이의 신청 · 재검수 횟수 · 판매자 검수 기록 | `SellerImageReviewServiceIntegrationTest` | 통과 (15개) | 같음 |
-| Haiku · Moderation 응답 해석, 400 → 재처리 안 함, 5xx → 재처리 | `HaikuPlantIdentifierTest` · `OpenAiModerationClientTest` | 통과 (6개 · 8개) | 같음 |
-| 7.5MB 경계 (정확히 7.5MB 허용, 1B 넘으면 400) | `ProductImageServiceTest` | 통과 (7개) | 같음 |
+| 속 동의어 · 한글 이름 일치 | `SpeciesMatcherTest` | 통과 (5개) | 위와 같습니다 |
+| 등록 → 검수 → 반영, `STALE`, 엔진 오류 재처리, 4xx 재처리 안 함, 멈춘 요청 | `ImageReviewServiceIntegrationTest` (Testcontainers) | 통과 (30개) | 위와 같습니다 |
+| 관리자 통과 · 반려 · 동시 처리 · 기한 | `AdminImageReviewServiceIntegrationTest` | 통과 (21개) | 위와 같습니다 |
+| 이의 신청 · 재검수 횟수 · 판매자 검수 기록 | `SellerImageReviewServiceIntegrationTest` | 통과 (15개) | 위와 같습니다 |
+| Haiku · Moderation 응답 해석, 400 → 재처리 안 함, 5xx → 재처리 | `HaikuPlantIdentifierTest` · `OpenAiModerationClientTest` | 통과 (6개 · 8개) | 위와 같습니다 |
+| 7.5MB 경계 (정확히 7.5MB 허용, 1B 넘으면 400) | `ProductImageServiceTest` | 통과 (7개) | 위와 같습니다 |
 | 실판매 사진 실측 (실제 OpenAI · Haiku 5.5) | `LiveReviewCalibrationTest`, 2026-11-14, 사진 559장 · 라벨 631줄 | 관찰값: 아래 표 | [#458](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/458) |
 | 실판매 사진 실측 (기준 커밋) | 같은 테스트 | 미실행 (API 키 · 실측 사진 폴더가 있을 때만 돎, 사진은 판매처 사진이라 저장소에 없음) | — |
 | PR 머지 시점 CI | GitHub Actions | 통과 (#597) · 확인 필요 (#451 · #458 · #471 · #473은 checks 기록 없음) | PR checks |
@@ -139,17 +139,17 @@ if (productRepository.applyReviewResult(target.productId(), target.reviewVersion
 
 ## 8. 트러블슈팅
 
-- [[트러블슈팅-큰-사진의-검수-실패]] — base64로 4/3배가 된 사진이 Anthropic 이미지 한도를 넘던 문제 (#597)
+- [[product-트러블슈팅-큰-사진의-검수-실패]] — base64로 4/3배가 된 사진이 Anthropic 이미지 한도를 넘던 문제 (#597)
 
 ## 9. 한계 및 개선 사항
 
 | 한계 | 후속 |
 |---|---|
-| 정상 상품 34%가 관리자 확인으로 감 | 「품종 불일치를 통과로」는 잘못 고른 품종이 추천 품질에 영향이 있어 보류 (#458) |
-| 제목 「석곡」 · 「파초일엽」을 관리자 확인 단어로 내리면 잘못 반려 32 → 15건이지만 진짜 금지 41건이 관리자 확인으로 감 | 금지 목록 정책 변경 · Flyway 필요, 팀 확인 뒤 (#458) |
-| 무늬종 몬스테라를 스킨답서스로 보는 등 Haiku 한계 | 관리자 확인으로 둠 |
+| 정상 상품 34%가 관리자 확인으로 갑니다 | 「품종 불일치를 통과로」는 잘못 고른 품종이 추천 품질에 영향이 있어 보류 (#458) |
+| 제목 「석곡」 · 「파초일엽」을 관리자 확인 단어로 내리면 잘못 반려는 32 → 15건이지만 진짜 금지 41건이 관리자 확인으로 갑니다 | 금지 목록 정책 변경 · Flyway 필요, 팀 확인 뒤 (#458) |
+| 무늬종 몬스테라를 스킨답서스로 보는 등 Haiku 한계 | 관리자 확인으로 둡니다 |
 | 판매 중 상품 글 검사의 엔진 오류 동안 판매 유지 | 🟨 팀 확인 중 (문서 기준) |
-| 검수 전 사진 축소 없음 | 7.5MB 제한으로 대신 (#597) |
+| 검수 전에 사진을 줄이지 않습니다 | 7.5MB 제한으로 대신 (#597) |
 
 ## 10. 참고 자료
 

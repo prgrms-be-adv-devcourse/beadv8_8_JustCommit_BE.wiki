@@ -6,18 +6,17 @@
 
 ## 1. 증상과 영향 범위
 
-| 항목 | 내용 |
-|---|---|
-| 관찰된 오류 | 업로드 제한(당시 10MB) 안의 사진인데 Haiku 식물 식별이 항상 400 (로컬 재현: 9.3MB 사진 → `image exceeds 10 MB maximum`) |
-| 영향 | 약 7.5MB가 넘는 사진을 올린 상품은 자동 검수를 받지 못함. 400인데도 엔진 오류 재처리(5분 × 3회)를 돌아 시간만 쓰고 관리자 확인으로 감 |
+업로드 제한(당시 10MB) 안의 사진인데도 Haiku 식물 식별이 항상 400으로 실패했습니다. 로컬에서 9.3MB 사진으로 재현하면 `image exceeds 10 MB maximum` 오류가 납니다.
+
+그래서 약 7.5MB가 넘는 사진을 올린 상품은 자동 검수를 받지 못했습니다. 400은 다시 보내도 같은 결과인데도 엔진 오류 재처리(5분 × 3회)를 돌아, 시간만 쓰고 관리자 확인으로 넘어갔습니다.
 
 ## 2. 원인 조사
 
 | 원인 | 근거 |
 |---|---|
 | Haiku에 사진 원본을 base64로 보냄 → 크기가 4/3배 | 원본 약 7.5MB × 4/3 ≈ 10MB → Anthropic 이미지 한도(10MB) 초과 (#597) |
-| 업로드 제한은 원본 크기(10MB) 기준이었음 | Presigned URL 서명 크기 = 업로드 제한 |
-| 4xx도 재처리 대상이었음 | 400은 다시 보내도 같은 결과인데 5xx · 시간 초과와 똑같이 재처리 |
+| 업로드 제한은 원본 크기(10MB) 기준이었습니다 | Presigned URL 서명 크기 = 업로드 제한 |
+| 4xx도 재처리 대상이었습니다 | 400은 다시 보내도 같은 결과인데 5xx · 시간 초과와 똑같이 재처리 |
 
 ## 3. 해결 및 재발 방지
 
@@ -33,18 +32,18 @@
 | 시나리오 | 결과 | 근거 |
 |---|---|---|
 | 정확히 7.5MB 허용, 1B 넘으면 `INVALID_IMAGE_FILE` 400 | 통과 (`ProductImageServiceTest` 7개, 기준 커밋 로컬 2026-11-27) | `./gradlew :services:product:test` |
-| Haiku 400 → 재처리 안 함, 500 → 재처리 / Moderation 400 → 재처리 안 함, 5xx → 재처리 | 통과 (`HaikuPlantIdentifierTest` 6개 · `OpenAiModerationClientTest` 8개) | 같음 |
-| 사진 검수 · 판매 중 상품의 글 검사 모두 4xx면 재처리 0회 | 통과 (`ImageReviewServiceIntegrationTest` 30개 중 포함) | 같음 |
+| Haiku 400 → 재처리 안 함, 500 → 재처리 / Moderation 400 → 재처리 안 함, 5xx → 재처리 | 통과 (`HaikuPlantIdentifierTest` 6개 · `OpenAiModerationClientTest` 8개) | 위와 같습니다 |
+| 사진 검수 · 판매 중 상품의 글 검사 모두 4xx면 재처리 0회 | 통과 (`ImageReviewServiceIntegrationTest` 30개 중 포함) | 위와 같습니다 |
 | #597 CI | 통과 | PR checks |
 | 실제 Anthropic API로 7.5MB 사진 검수 | 미실행 (이 문서 작성 때 다시 재지 않음) | — |
 
 | 남은 영향 | 내용 |
 |---|---|
-| 판매 중 상품의 글 검사가 Moderation 4xx면 | 재처리 없이 관리자 확인(`REVIEW_PENDING`)으로 가서 판매가 멈춤 (#597 To Reviewers) |
-| 7.5MB 넘는 사진 | 업로드 단계에서 400. 판매자가 줄여서 다시 올려야 함 |
+| 판매 중 상품의 글 검사가 Moderation 4xx면 | 재처리 없이 관리자 확인(`REVIEW_PENDING`)으로 가서 판매가 멈춥니다 (#597 To Reviewers) |
+| 7.5MB 넘는 사진 | 업로드 단계에서 400. 판매자가 줄여서 다시 올려야 합니다 |
 
 ## 5. 참고 자료
 
 - [사진 검수 「엔진 오류 재처리」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/flows/image-review.md#엔진-오류-재처리)
 - [외부 API 목록 `uploadUrls`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/reference/external-apis.md)
-- [[상품-사진-자동-검수-설계-및-구현]]
+- [[product-상품-사진-자동-검수-설계-및-구현]]

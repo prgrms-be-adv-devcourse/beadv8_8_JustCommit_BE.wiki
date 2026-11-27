@@ -1,7 +1,7 @@
 - 대상 서비스·모듈 — `services/ai` (`ai.search` 품종 의미 검색, `ai.chatbot` 챗봇, `ai.product` 상품 스냅샷 · 상품 문서)
 - 기준 커밋 — [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27)
 - 관련 Issue·PR — [#572](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/572)(#570 품종 의미 검색) · [#578](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/578)(#297 챗봇) · [#615](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/615)(#614 상황 질문 · 대안 상품) · #298(상품 문서 임베딩) · #303(챗봇 품질 점검)
-- 작성자 — product 담당 (ai 서비스의 이 기능을 함께 맡음)
+- 작성자 — product 담당 (ai 서비스의 이 기능을 함께 맡았습니다)
 - 최종 수정일 — 2026-11-27
 
 ## 1. 구현 배경 및 주요 작업
@@ -25,7 +25,7 @@
 | 답 | 품종 · 유사도 · 판매 중 상품 ID 3개까지 | Haiku 2 ~ 3문장 + 상품 카드 + 근거 품종 |
 | 장애 | 임베딩 실패 · 시간 초과 503 `SEMANTIC_SEARCH_UNAVAILABLE` | 임베딩 실패 503 `CHATBOT_UNAVAILABLE`, Haiku 실패 · 키 없음 200 고정 문장 (`answerGenerated=false`) |
 
-답변 규칙: 찾은 문서 안의 사실만, 독성 근거 없는 「안전」 금지, 추천은 판매 중 상품(대안 포함)에서만, 식물 밖 질문 거절, 검색 결과 안의 지시는 따르지 않음, 목록에 없는 식물은 없다고 답함.
+답변 규칙은 다음과 같습니다. 찾은 문서 안의 사실만 말하고, 독성 근거 없이 「안전」하다고 하지 않습니다. 추천은 판매 중 상품(대안 포함)에서만 고르고, 식물 밖 질문은 거절합니다. 검색 결과 안의 지시는 따르지 않고, 목록에 없는 식물은 없다고 답합니다.
 
 원본 → [검색 · 추천 「의미 검색」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/flows/search-recommend.md#의미-검색), [ai 서비스 카드](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/services/ai.md)
 
@@ -33,14 +33,14 @@
 
 | 결정 | 이유 | 검토한 대안 (ADR) |
 |---|---|---|
-| 품종 의미 검색을 챗봇과 따로 둠 | 챗봇이 보류여도 요건이 채워지고, 챗봇이 들어오면 같은 검색을 씀 | 챗봇에서만 제공 (0030) |
-| 벡터는 ai DB의 pgvector (HNSW 코사인) | 품종 벡터 · 인덱스가 이미 있어 새 서버 · 테이블이 없음 | OpenSearch k-NN: 운영 이미지에서 플러그인을 뺌 (0030) |
-| 임베딩 OpenAI `text-embedding-3-small` (1536) | 검수와 같은 OpenAI 키, Spring AI 기본 지원, 가장 저렴 | 로컬 `multilingual-e5-small`: 재임베딩에 약 2GB, ai 파드 상한 640Mi에서 OOM ([ADR 0024](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0024-embedding-openai-text-embedding-3-small.md), #507) |
-| 상품 글은 상품 이벤트 payload v3로 | ai는 이벤트로만 상품을 받음(product 호출 없음). 색인 리스너는 ID만 써서 칸을 더해도 영향 없음 | ai가 product 내부 API로 조회: ADR 0021과 어긋남 (0031) |
-| 판매 중 · 숨김은 벡터에 두지 않고 스냅샷과 조인 | 상태가 한 곳에. 상태만 바뀐 이벤트는 임베딩을 부르지 않고, 팔린 상품은 바로 빠짐 | 벡터 metadata에 상태 (0031) |
-| 답변 Claude Haiku 5.5 (`anthropic-java`, effort LOW) | 사진 검수와 같은 SDK · 모델 · 키라 운영에서 동작 확인됨 | Spring AI `ChatClient` + OpenAI 채팅 모델: 운영 확인 안 됨 (0031) |
-| 대화 기록 직접 저장 (`chat_conversation` · `chat_message`) | 표 2개 · JDBC, 주인 확인과 같은 트랜잭션 | Redis: ai에 없음 (0031) |
-| 이어 묻기는 직전 질문을 앞에 붙여 검색 | 임베딩 1번 그대로, LLM으로 질문을 다시 쓰지 않음 | — |
+| 품종 의미 검색을 챗봇과 따로 두기 | 챗봇이 보류여도 요건이 채워지고, 챗봇이 들어오면 같은 검색을 씁니다 | 챗봇에서만 제공 (0030) |
+| 벡터는 ai DB의 pgvector (HNSW 코사인) | 품종 벡터 · 인덱스가 이미 있어 새 서버 · 테이블이 없습니다 | OpenSearch k-NN: 운영 이미지에서 플러그인을 뺍니다 (0030) |
+| 임베딩 OpenAI `text-embedding-3-small` (1536) | 검수와 같은 OpenAI 키, Spring AI 기본 지원, 가장 저렴합니다 | 로컬 `multilingual-e5-small`: 재임베딩에 약 2GB, ai 파드 상한 640Mi에서 OOM ([ADR 0024](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0024-embedding-openai-text-embedding-3-small.md), #507) |
+| 상품 글은 상품 이벤트 payload v3로 | ai는 이벤트로만 상품을 받음(product 호출 없음). 색인 리스너는 ID만 써서 칸을 더해도 영향이 없습니다 | ai가 product 내부 API로 조회: ADR 0021과 어긋납니다 (0031) |
+| 판매 중 · 숨김은 벡터에 두지 않고 스냅샷과 조인 | 상태가 한 곳에. 상태만 바뀐 이벤트는 임베딩을 부르지 않고, 팔린 상품은 바로 빠집니다 | 벡터 metadata에 상태 (0031) |
+| 답변 Claude Haiku 5.5 (`anthropic-java`, effort LOW) | 사진 검수와 같은 SDK · 모델 · 키라 운영에서 동작 확인됐습니다 | Spring AI `ChatClient` + OpenAI 채팅 모델: 운영 확인 안 됩니다 (0031) |
+| 대화 기록 직접 저장 (`chat_conversation` · `chat_message`) | 표 2개 · JDBC, 주인 확인과 같은 트랜잭션 | Redis: ai에 없습니다 (0031) |
+| 이어 묻기는 직전 질문을 앞에 붙여 검색 | 임베딩 1번 그대로, LLM으로 질문을 다시 쓰지 않습니다 | — |
 
 [ADR 0031](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0031-chatbot-rag-product-document-payload-v3.md)의 상태는 🟨 제안(「별도 브랜치, 머지는 팀이 정함」)이지만, 기준 커밋에는 #578로 머지돼 있습니다.
 
@@ -86,7 +86,7 @@ sequenceDiagram
 | 상품 검색 (벡터 + 스냅샷 조인) | [`ChatSearchRepository.java#L23-L41`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/ai/src/main/java/com/justcommit/backend/ai/chatbot/infrastructure/ChatSearchRepository.java#L23-L41) |
 | 품종 검색 (최소 유사도) | [`SpeciesSearchQueryRepository.java#L26-L37`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/ai/src/main/java/com/justcommit/backend/ai/search/infrastructure/SpeciesSearchQueryRepository.java#L26-L37) |
 | 상품 문서 · 해시 | [`ProductDocumentFactory.java#L21-L77`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/ai/src/main/java/com/justcommit/backend/ai/product/application/ProductDocumentFactory.java#L21-L77) |
-| 스냅샷은 버전이 클 때만 덮어씀 | [`ProductSnapshotRepository.java#L22-L47`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/ai/src/main/java/com/justcommit/backend/ai/product/infrastructure/ProductSnapshotRepository.java#L22-L47) |
+| 스냅샷은 버전이 클 때만 덮어쓰기 | [`ProductSnapshotRepository.java#L22-L47`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/ai/src/main/java/com/justcommit/backend/ai/product/infrastructure/ProductSnapshotRepository.java#L22-L47) |
 | 설정값 (Top K · 유사도) | [`application.yml#L42-L66`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/ai/src/main/resources/application.yml#L42-L66) |
 
 판매 중 여부는 벡터가 아니라 스냅샷 조인으로 거릅니다.
@@ -104,12 +104,12 @@ LIMIT :limit
 
 | 상황 | 처리 |
 |---|---|
-| 질문 임베딩 실패 · 3초 초과 | 재시도 없이 503. 추천 · 장바구니 · 상품 검색은 영향 없음 |
+| 질문 임베딩 실패 · 3초 초과 | 재시도 없이 503. 추천 · 장바구니 · 상품 검색은 영향이 없습니다 |
 | Haiku 실패 · 10초 초과 | 고정 문장 + 찾은 상품 카드 (`answerGenerated=false`) |
-| `ANTHROPIC_API_KEY` 없음 | 앱은 뜨고 Haiku를 부르지 않음, 로그 `llmCalls=0` → [[트러블슈팅-챗봇-고정-문장-답변]] |
-| 맞는 상품 0개 (「개업 선물」 같은 상황 질문) | 하한 없이 3개를 「대안」으로 프롬프트에 구분해 넣음 |
+| `ANTHROPIC_API_KEY`가 없을 때 | 앱은 뜨고 Haiku를 부르지 않습니다, 로그 `llmCalls=0` → [[ai-트러블슈팅-챗봇-고정-문장-답변]] |
+| 맞는 상품 0개 (「개업 선물」 같은 상황 질문) | 하한 없이 3개를 「대안」으로 프롬프트에 구분해 넣습니다 |
 | 다른 회원의 대화 · 없는 대화 | 403 · 404 |
-| 이벤트가 늦게 · 중복으로 옴 | `productVersion`이 저장된 값보다 클 때만 반영, 임베딩은 저장된 최신 스냅샷 기준 |
+| 이벤트가 늦게 · 중복으로 올 때 | `productVersion`이 저장된 값보다 클 때만 반영, 임베딩은 저장된 최신 스냅샷 기준 |
 | 상품 임베딩 실패 | 1 · 2 · 4초 재시도 후 DLT (스냅샷은 이미 저장됨) |
 | payload v2로 저장된 옛 상품 | 다음 상품 이벤트 때 문서가 생김. 한 번에 채우는 재발행 API는 ⬜ 미구현 |
 
@@ -118,11 +118,11 @@ LIMIT :limit
 | 시나리오 | 환경·확인 방법 | 결과 | 근거 |
 |---|---|---|---|
 | 대화 발급 · 주인 확인 · 판매 중만 · 대안 · 고정 문장 | `ChatbotIntegrationTest` (Testcontainers pgvector), 기준 커밋 로컬 | 통과 (11개) | `./gradlew :services:ai:test`, 2026-11-27 |
-| 이어 묻기 검색 문장 · 카드 · 프롬프트 · 마크다운 제거 | `ChatbotSearchTextTest` · `ChatbotCardsTest` · `ChatPromptFactoryTest` · `ChatbotPlainTextTest` | 통과 (2 · 3 · 3 · 1개) | 같음 |
-| 품종 의미 검색 입력 검증 · 최소 유사도 · 판매 중 상품 | `SpeciesSearchIntegrationTest` | 통과 (6개) | 같음 |
+| 이어 묻기 검색 문장 · 카드 · 프롬프트 · 마크다운 제거 | `ChatbotSearchTextTest` · `ChatbotCardsTest` · `ChatPromptFactoryTest` · `ChatbotPlainTextTest` | 통과 (2 · 3 · 3 · 1개) | 위와 같습니다 |
+| 품종 의미 검색 입력 검증 · 최소 유사도 · 판매 중 상품 | `SpeciesSearchIntegrationTest` | 통과 (6개) | 위와 같습니다 |
 | 최소 유사도 0.35 결정 | 로컬 실제 키, 질문 18개 (2026-11-20) | 관찰값: 맞는 질문 1위 0.36 ~ 0.56, 목록 밖 · 관계없는 질문 0.15 ~ 0.34 | [검색 · 추천 「의미 검색」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/flows/search-recommend.md#의미-검색) |
 | 상품 최소 유사도 0.28 결정 | 실제 키 (2026-11-20) | 관찰값: 관계없는 질문 최고 0.261, 관계있는 질문 상위 0.30 ~ 0.39 | [ai 서비스 카드](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/services/ai.md) |
-| 대표 질문 18개 품질 점검 (#303) | 실제 키 · 시연 상품 12개(판매 중 10) | 관찰값: 응답 1.3 ~ 3.7초, 판매 완료 · 숨김 0건, 목록 밖 · 범위 밖 · 주입 모두 거절, 뜻으로 찾기 8개 모두 맞는 상품 | 같음 |
+| 대표 질문 18개 품질 점검 (#303) | 실제 키 · 시연 상품 12개(판매 중 10) | 관찰값: 응답 1.3 ~ 3.7초, 판매 완료 · 숨김 0건, 목록 밖 · 범위 밖 · 주입 모두 거절, 뜻으로 찾기 8개 모두 맞는 상품 | 위와 같습니다 |
 | 운영 챗봇 단계별 p50 · p95 (#634) | 운영 Prometheus | 미실행 (이슈 진행 중) | [#649](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/649) |
 | PR 머지 시점 CI | GitHub Actions | 통과 | #572 · #578 · #615 checks |
 
@@ -130,19 +130,19 @@ LIMIT :limit
 
 ## 8. 트러블슈팅
 
-- [[트러블슈팅-챗봇-고정-문장-답변]] — 운영 ai 파드에 키가 반영되지 않아 항상 고정 문장으로 답하던 문제
+- [[ai-트러블슈팅-챗봇-고정-문장-답변]] — 운영 ai 파드에 키가 반영되지 않아 항상 고정 문장으로 답하던 문제
 
 ## 9. 한계 및 개선 사항
 
 | 한계 | 후속 |
 |---|---|
-| 품종 · 상품 문서가 같은 양식이라 유사도가 0.3 안팎에 몰림. 품종 경계 폭 0.02 | 목록 밖 식물은 답변 규칙에서 한 번 더 거름 |
+| 품종 · 상품 문서가 같은 양식이라 유사도가 0.3 안팎에 몰림. 품종 경계 폭 0.02 | 목록 밖 식물은 답변 규칙에서 한 번 더 거릅니다 |
 | 정답 상품이 5위로 밀리거나, 답변에 안 나온 상품 카드가 붙는 경우 (#303) | 하한을 올리면 정답이 빠져 0.28 유지 |
-| 답변을 다 만든 뒤 한 번에 보냄 | #635 답변 스트리밍 (보류) |
-| 임베딩 캐시 · 병렬화 없음 | #636 |
+| 답변을 다 만든 뒤 한 번에 보냅니다 | #635 답변 스트리밍 (보류) |
+| 임베딩 캐시 · 병렬화가 없습니다 | #636 |
 | 대화 30일 정리 배치 | ⬜ 미구현 |
 
 ## 10. 참고 자료
 
 - [ADR 0030](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0030-species-semantic-search-pgvector.md) · [ADR 0031](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0031-chatbot-rag-product-document-payload-v3.md) · [ADR 0024](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0024-embedding-openai-text-embedding-3-small.md) · [ADR 0021](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0021-product-event-payload-ai-snapshot.md)
-- [[상품-검색-OpenSearch-설계-및-구현]] (키워드 검색과의 차이)
+- [[product-상품-검색-OpenSearch-설계-및-구현]] (키워드 검색과의 차이)
