@@ -1,6 +1,6 @@
-**[API 명세](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/API-%EB%AA%85%EC%84%B8)**
-
 **[[Home]]**
+
+**[API 명세](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/API-%EB%AA%85%EC%84%B8)**
 
 <!-- 모듈별 묶음입니다. 새 모듈은 아래와 같은 형식으로 「**모듈명**」 묶음을 추가하고, 페이지 이름은 「모듈명-」으로 시작해 Pages 목록에서도 모듈끼리 모이게 합니다. -->
 
