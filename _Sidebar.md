@@ -26,3 +26,6 @@
 - [계좌 변경 및 HMAC 기반 중복 검증](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%EA%B3%84%EC%A2%8C-%EB%B3%80%EA%B2%BD-%EB%B0%8F-HMAC-%EA%B8%B0%EB%B0%98-%EC%A4%91%EB%B3%B5-%EA%B2%80%EC%A6%9D>)
 - [인증 메일 비동기 발송 설계 및 구현](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%EC%9D%B8%EC%A6%9D-%EB%A9%94%EC%9D%BC-%EB%B9%84%EB%8F%99%EA%B8%B0-%EB%B0%9C%EC%86%A1-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B5%AC%ED%98%84>)
 - [회원 탈퇴 및 개인정보 익명화 · 재가입 제한](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%ED%9A%8C%EC%9B%90-%ED%83%88%ED%87%B4-%EB%B0%8F-%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4-%EC%9D%B5%EB%AA%85%ED%99%94-%C2%B7-%EC%9E%AC%EA%B0%80%EC%9E%85-%EC%A0%9C%ED%95%9C>)
+
+**market**
+- [거래 리뷰 설계 및 구현](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/market%E2%80%90%EA%B1%B0%EB%9E%98-%EB%A6%AC%EB%B7%B0-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B5%AC%ED%98%84)
