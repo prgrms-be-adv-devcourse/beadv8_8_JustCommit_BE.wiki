@@ -13,8 +13,7 @@
 1. [도입 배경과 범위](#1-도입-배경과-범위)
 2. [설계와 서비스 경계](#2-설계와-서비스-경계)
 3. [처리 흐름과 전환 절차](#3-처리-흐름과-전환-절차)
-4. [검증 및 남은 작업](#4-검증-및-남은-작업)
-5. [참고 자료](#5-참고-자료)
+4. [참고 자료](#4-참고-자료)
 
 ---
 
@@ -128,21 +127,7 @@ TransactionSynchronizationManager.registerSynchronization(new TransactionSynchro
 });
 ```
 
-## 4. 검증 및 남은 작업
-
-| 시나리오 | 환경·확인 방법 | 결과 | 근거 |
-|---|---|---|---|
-| 예약 · 판매 완료 · 예약 해제 · 판매자 탈퇴 뒤 Outbox payload에 새 `status` · 올라간 상품 버전, 예약 · 검수 반영이 롤백되면 Outbox 행도 남지 않음 | [`ProductOutboxIntegrationTest`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/test/java/com/justcommit/backend/product/product/application/ProductOutboxIntegrationTest.java) (Testcontainers), 기준 커밋 로컬 | 통과 (9개) | `./gradlew :services:product:test`, 2026-11-27 |
-| 등록 0, 수정 · 검수 반영 · 숨김 · 예약 · 해제 · 판매 완료 · 판매 재개 · 탈퇴 정리마다 버전 +1 | `ProductVersionIntegrationTest` | 통과 (2개) | 위와 같습니다 |
-| 검수 중 수정하면 결과를 버리기(`STALE`) | `ImageReviewServiceIntegrationTest`, 기준 커밋 로컬 | 통과 (30개 중 포함) | `./gradlew :services:product:test`, 2026-11-27 |
-| 색인 외부 버전 · 중복 이벤트 | `ProductIndexServiceTest` · `ProductSearchIndexListenerTest` | 통과 | 위와 같습니다 |
-| ai 스냅샷: 거꾸로 · 섞어서 · 중복으로 받아도 최신 버전만 남기기 | `ProductSnapshotIntegrationTest` | 통과 (9개) | `./gradlew :services:ai:test`, 2026-11-27 |
-
-| 남은 작업 | 상태 |
-|---|---|
-| 「전체 상품 이벤트 재발행」 운영 API (ai DB를 잃었을 때 재구축) | ⬜ 미구현 (#293 뒤 별도 Task) |
-
-## 5. 참고 자료
+## 4. 참고 자료
 
 - [이벤트 규칙](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/conventions/events.md) · [Kafka 토픽 표](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/reference/kafka-topics.md)
 - [ADR 0002](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0002-outbox-all-events-no-inbox.md) · [ADR 0016](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0016-product-sale-events-from-market.md) · [ADR 0017 블로킹 재시도 · DLT](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0017-blocking-retry-dlt.md) · [ADR 0021](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/decisions/0021-product-event-payload-ai-snapshot.md)

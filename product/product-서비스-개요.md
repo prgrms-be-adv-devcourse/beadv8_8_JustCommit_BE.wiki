@@ -13,8 +13,7 @@
 1. [도입 배경과 범위](#1-도입-배경과-범위)
 2. [설계와 서비스 경계](#2-설계와-서비스-경계)
 3. [처리 흐름과 전환 절차](#3-처리-흐름과-전환-절차)
-4. [검증 및 남은 작업](#4-검증-및-남은-작업)
-5. [참고 자료](#5-참고-자료)
+4. [참고 자료](#4-참고-자료)
 
 ---
 
@@ -71,18 +70,7 @@ flowchart LR
 | [[product-트러블슈팅-품종-목록-가나다순-정렬]] | 트러블슈팅 | DB 정렬 규칙 (#610) |
 | [[ai-트러블슈팅-챗봇-고정-문장-답변]] | 트러블슈팅 | `llmCalls=0` · 키 미반영 |
 
-## 4. 검증 및 남은 작업
-
-| 항목 | 결과 | 근거 |
-|---|---|---|
-| 기준 커밋 자동 테스트 | product 484개 중 483 통과 · 1 건너뜀 · 실패 0, ai 84개 중 83 통과 · 1 건너뜀 · 실패 0 | `./gradlew :services:product:test :services:ai:test`, macOS · JDK 25 · Testcontainers, 2026-11-27 |
-| 상품 10만 개 키워드 검색 p95 (40 rps, 로컬) | `LIKE` 4.1초 → OpenSearch 18ms | [[product-상품-검색-LIKE에서-OpenSearch로-전환]] |
-| OpenSearch 무응답 장애 중 오류율 (10 rps, 로컬) | 76% → 0% | [[product-트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] |
-| 실판매 사진 정상 337개 | 통과 57% · 관리자 확인 34% · 잘못 반려 9% | [[product-상품-사진-자동-검수-설계-및-구현]] |
-| 금지 · 위장 214개 | 통과 0건 | 위와 같습니다 |
-| 운영 검색 · 챗봇 단계별 p50 · p95 (#634) | 미실행 (지표 · 스크립트만 머지) | [#649](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/649) |
-
-## 5. 참고 자료
+## 4. 참고 자료
 
 - [product 서비스 카드](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/services/product.md) · [ai 서비스 카드](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/services/ai.md)
 - [결정 기록 (ADR)](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/tree/develop/docs/decisions)
