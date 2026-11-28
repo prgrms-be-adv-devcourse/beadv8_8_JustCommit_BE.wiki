@@ -2,11 +2,11 @@
 >
 > **대상 서비스·모듈:** `services/product` (`product.search`, `product.messaging.ProductSearchIndexListener`)
 >
-> **관련 Issue·PR:** #483(Feature) · [#541](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/541)(#485 색인) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)(#486 검색 전환) · [#557](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/557)(#487 오타 · 재색인) · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587)(#574 무응답 대응)
+> **관련 Issue·PR:** #483(Feature) · [#541](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/541)(#485 색인) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)(#486 검색 전환) · [#557](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/557)(#487 오타 · 재색인) · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587)(#574 무응답 대응) · [#695](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/695)(#563 비동기 재색인 · 서버 간 잠금)
 >
-> **정리 기준:** [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27)
+> **정리 기준:** [`2392eb4e`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf) (develop, 2026-11-29)
 >
-> **정리 기준일:** 2026.11.27
+> **정리 기준일:** 2026.11.29
 
 ## 목차
 
@@ -33,6 +33,7 @@
 | `GET /api/v1/products` 키워드 검색을 OpenSearch로, 장애 시 DB `LIKE`로 대체 | #547 |
 | 오타 허용 · 설명 검색 · alias 무중단 재색인 API | #557 |
 | 응답 없는 OpenSearch에서도 대체가 동작하도록 연결 풀 · 동시 검색 상한 | #587 → [[product-트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] |
+| 무중단 재색인을 비동기(202 + 작업 조회)로, 작업 기록 · 서버 간 잠금 · 멈춘 작업 정리 | #695 |
 
 전환 전후 성능은 [[product-상품-검색-LIKE에서-OpenSearch로-전환]]에 있습니다.
 
@@ -66,6 +67,10 @@
 | 판매자 상점은 DB 조회 | 시안에 상점 안 검색창이 없고, 판매 완료 개수가 정확해야 합니다. 매핑에 판매자를 넣지 않아 재색인이 필요 없었습니다 (#547) | 문서에 `sellerId` 색인 |
 | 오타는 `.word` 하위 필드에서 | nori가 모르는 단어를 다르게 자릅니다("몬스테러" → 몬스 + 테러). 그래서 공백으로만 자른 필드에서 비교합니다 (#557) | 본 필드에 `fuzziness` |
 | alias `products` → `products_v{n}` | 매핑을 바꿀 때 새 인덱스를 채운 뒤 alias만 옮겨 검색을 멈추지 않습니다 | 인덱스를 지우고 다시 만들기 |
+| 재색인은 202로 바로 응답하고 별도 실행자에서 (#695) | 상품이 많으면 요청 시간이 Gateway 응답 제한을 넘습니다. 진행은 작업 조회로 봅니다 | 요청 스레드에서 끝까지 실행 |
+| 서버 간 잠금은 작업 행 + 부분 유니크 인덱스(`finished_at is null`) | 끝나지 않은 작업 행이 하나뿐이라 다른 서버의 요청은 INSERT에서 409가 됩니다. 잠금을 쥔 동안 DB 연결을 잡지 않습니다 | Postgres advisory lock: 세션 잠금이라 작업 내내 연결 하나를 잡아야 합니다 |
+| 멈춘 작업은 하트비트 2분으로 판단 | 배치마다 · 단계마다 갱신하고, 끊기면 다음 요청 · 정리 스케줄러가 조건부 UPDATE로 실패 처리해 잠금을 풉니다 | 잠금 만료 시간만 두기 |
+| 새 인덱스 이름에 작업 ID (`products_v{n+1}_j{작업 ID}`) | 멈춘 작업의 인덱스를 정리해 번호가 다시 비어도 이름은 작업마다 달라, 늦게 깨어난 실행의 쓰기가 새 작업 인덱스에 섞이지 않습니다 (리뷰 반영) | 가장 큰 번호 +1만 쓰기 |
 
 트레이드오프: 색인은 비동기라 반영까지 몇 초 걸릴 수 있습니다. 대신 상품 저장은 OpenSearch 상태와 관계없이 성공합니다.
 
@@ -111,27 +116,39 @@ flowchart TD
 
 ### 무중단 재색인 (`POST /api/v1/admin/products/searchIndex/rebuilds`)
 
+요청은 작업 행(`QUEUED`)만 남기고 `202` + `Location: …/searchIndex/jobs/{jobId}`로 바로 응답합니다. 실제 재색인은 별도 실행자(스레드 1개)에서 돌고, 단계 · 처리 수 · 하트비트를 작업 행에 남깁니다.
+
 ```mermaid
 flowchart LR
-    A["products_v(n+1) 생성<br/>(alias 없이)"] --> B[DB 전체 bulk]
+    R["요청"] --> Q["작업 행 QUEUED<br/>(끝나지 않은 행은 하나만, 아니면 409)"] --> A["products_v(n+1)_j(작업 ID) 생성<br/>(alias 없이)"]
+    A --> B["DB 전체 bulk · refresh<br/>FILLING"]
     B -- 실패 --> X[새 인덱스 삭제 · 중단]
-    B --> C[refresh] --> D[alias 이동] --> E[따라잡기 전체 색인]
+    B --> K{"작업이 아직<br/>실패 처리 전?"}
+    K -- 아니오 --> Z[alias를 옮기지 않고 멈춤]
+    K -- 예 --> D["alias 이동<br/>SWITCHING_ALIAS"] --> E["따라잡기 전체 색인<br/>CATCHING_UP"]
     E -- 실패 있음 --> Y["옛 인덱스 남김<br/>previousDeleted=false"]
-    E --> F[옛 인덱스 삭제]
+    E --> F["옛 인덱스 삭제<br/>CLEANING_UP → COMPLETED"]
 ```
+
+하트비트가 2분 넘게 끊긴 작업은 다음 요청 · 정리 스케줄러(1분)가 `FAILED`로 바꿉니다. `FILLING`에서 멈췄으면 새 인덱스도 지우고, `SWITCHING_ALIAS`부터는 실행이 깨어나 alias를 옮겼을 수 있어 지우지 않습니다.
 
 ## 5. 주요 구현 내용
 
 | 내용 | 코드 |
 |---|---|
-| 색인 리스너 (상품 ID만 읽음) | [`ProductSearchIndexListener.java#L21-L39`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/messaging/ProductSearchIndexListener.java#L21-L39) |
-| DB에서 읽어 저장 · 삭제 | [`ProductIndexService.java#L49-L70`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/search/application/ProductIndexService.java#L49-L70) |
-| 외부 버전 · `require_alias` 쓰기 | [`OpenSearchProductIndex.java#L43-L69`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/OpenSearchProductIndex.java#L43-L69) |
-| 무중단 재색인 | [`ProductIndexService.java#L96-L139`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/search/application/ProductIndexService.java#L96-L139) |
-| 분석기 · 하위 필드 · `strict` 매핑 | [`products.json#L24-L55`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/resources/opensearch/products.json#L24-L55) |
-| 가중치 · 오타 상수 | [`OpenSearchProductSearch.java#L62-L68`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/OpenSearchProductSearch.java#L62-L68) |
-| 검색 쿼리 (`should` 13개) | [`OpenSearchProductSearch.java#L185-L198`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/OpenSearchProductSearch.java#L185-L198) |
-| 분기 · LIKE 대체 | [`ProductSearchService.java#L63-L91`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/services/product/src/main/java/com/justcommit/backend/product/search/application/ProductSearchService.java#L63-L91) |
+| 색인 리스너 (상품 ID만 읽음) | [`ProductSearchIndexListener.java#L21-L39`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/messaging/ProductSearchIndexListener.java#L21-L39) |
+| DB에서 읽어 저장 · 삭제 | [`ProductIndexService.java#L45-L63`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/application/ProductIndexService.java#L45-L63) |
+| 외부 버전 · `require_alias` 쓰기 | [`OpenSearchProductIndex.java#L43-L69`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/OpenSearchProductIndex.java#L43-L69) |
+| 무중단 재색인 | [`ProductIndexService.java#L79-L139`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/application/ProductIndexService.java#L79-L139) |
+| 재색인 요청 · 작업 행으로 잠금 | [`SearchIndexJobService.java#L72-L85`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/application/SearchIndexJobService.java#L72-L85), [`V15__create_search_index_job.sql#L29`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/resources/db/migration/V15__create_search_index_job.sql#L29) |
+| 실행 · 시작 단계 오류 기록 | [`SearchIndexJobService.java#L137-L159`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/application/SearchIndexJobService.java#L137-L159) |
+| 멈춘 작업 정리 · 새 인덱스 삭제 (`FILLING`만) | [`SearchIndexJobService.java#L112-L127`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/application/SearchIndexJobService.java#L112-L127), [`#L161-L177`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/application/SearchIndexJobService.java#L161-L177) |
+| 진행 기록 · 실패 처리된 실행 멈추기 | [`SearchIndexJobTracker.java#L79-L133`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/application/SearchIndexJobTracker.java#L79-L133) |
+| 작업 ID를 붙인 새 인덱스 이름 | [`ProductIndexAdmin.java#L64-L72`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/ProductIndexAdmin.java#L64-L72) |
+| 분석기 · 하위 필드 · `strict` 매핑 | [`products.json#L24-L55`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/resources/opensearch/products.json#L24-L55) |
+| 가중치 · 오타 상수 | [`OpenSearchProductSearch.java#L62-L68`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/OpenSearchProductSearch.java#L62-L68) |
+| 검색 쿼리 (`should` 13개) | [`OpenSearchProductSearch.java#L185-L198`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/infrastructure/OpenSearchProductSearch.java#L185-L198) |
+| 분기 · LIKE 대체 | [`ProductSearchService.java#L63-L91`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/services/product/src/main/java/com/justcommit/backend/product/search/application/ProductSearchService.java#L63-L91) |
 
 검색 쿼리의 핵심은 같은 필드를 세 번(본 필드 · `.compact` · `.word` 오타) 묻고 점수를 합치는 것입니다.
 
@@ -168,22 +185,28 @@ client.index(request -> request
 | OpenSearch가 늦게 떠서 alias가 없을 때 | `require_alias`로 쓰기 실패 → 소비 재시도(1 · 2 · 4초) → `product.events.v1.DLT`, 전체 색인으로 맞춥니다 |
 | 색인 중 OpenSearch 장애 | 상품 저장은 Outbox까지라 등록 · 수정 API는 성공, 색인만 늦어집니다 |
 | 검색 중 OpenSearch 장애 | 경고 로그(검색어 원문 대신 길이만)를 남기고 DB `LIKE`(제목 · 품종명, 최신순)로 대체합니다 |
-| 전체 색인 · 재색인 동시 요청 | 한 서버 안에서 하나만 실행하고, 진행 중이면 409 `SEARCH_INDEXING_IN_PROGRESS`를 줍니다 |
+| 전체 색인 · 재색인 동시 요청 | 서버가 여럿이어도 끝나지 않은 작업 행은 하나뿐이라, 나머지는 409 `SEARCH_INDEXING_IN_PROGRESS`를 받습니다 |
+| 실행 서버가 죽어 하트비트가 끊길 때 | 2분 뒤 다음 요청 · 정리 스케줄러가 `FAILED`로 바꿔 잠금을 풉니다. 여러 서버가 동시에 돌아도 조건부 UPDATE에 성공한 한 곳만 처리합니다 |
+| 실패 처리된 뒤 실행이 늦게 깨어날 때 | 다음 진행 기록(배치 · 단계 전환)에서 멈춥니다. alias 이동 바로 앞에도 한 번 확인해, 실패 처리된 작업은 alias를 옮기지 않습니다 (리뷰 반영) |
+| alias 이동 직전(`SWITCHING_ALIAS`)에 멈춘 작업 | 새 인덱스를 지우지 않고 실패 이유에 「alias가 가리키는 쪽을 확인해 안 쓰는 인덱스를 직접 지움」을 남깁니다 (지우면 방금 옮긴 인덱스가 사라질 수 있음) |
+| 시작 단계(상품 수 세기 · 시작 기록) DB 오류 | `QUEUED`로 남기지 않고 바로 `FAILED`로 기록해 다음 요청이 막히지 않습니다 (리뷰 반영) |
 | 상품 DB를 비우고 다시 시작 | 남은 문서의 버전이 더 커서 건너뜁니다. 인덱스(`products_v*`)도 지운 뒤 앱을 다시 띄웁니다 |
 
 ## 7. 테스트 및 검증 결과
 
 | 시나리오 | 환경·확인 방법 | 결과 | 근거 |
 |---|---|---|---|
-| "몬 스테라" 관련도순 · "몬스테러" 오타 허용 · 검수 중 · 숨김 · 삭제 제외 · 필터 · 가격 정렬 · 판매자 상점 · 깊은 페이지 · 응답 없음 대체 · 동시에 몰릴 때 0.2초 뒤 대체 · 재색인 중에도 검색 응답 | `ProductSearchIntegrationTest` (Testcontainers PostgreSQL + OpenSearch), 기준 커밋 로컬 실행 | 통과 (10개) | `./gradlew :services:product:test`, 2026-11-27 |
+| "몬 스테라" 관련도순 · "몬스테러" 오타 허용 · 검수 중 · 숨김 · 삭제 제외 · 필터 · 가격 정렬 · 판매자 상점 · 깊은 페이지 · 응답 없음 대체 · 동시에 몰릴 때 0.2초 뒤 대체 · 재색인 중에도 검색 응답 | `ProductSearchIntegrationTest` (Testcontainers PostgreSQL + OpenSearch), 기준 커밋 로컬 실행 | 통과 (12개) | `./gradlew :services:product:test`, 2026-11-29 |
 | 연결 거부 · 연결 시간 초과는 2번, 읽기 시간 초과 · 풀 대기 초과는 1번 시도, 상한이 차면 0.2초 뒤 대체 | `OpenSearchProductSearchTest`, 기준 커밋 로컬 | 통과 (6개) | 위와 같습니다 |
-| 색인 · 삭제 · 전체 색인 · 재색인 실패 시 중단 | `ProductIndexServiceTest`, `ProductSearchIndexListenerTest` | 통과 (7개 · 6개) | 위와 같습니다 |
+| 색인 · 삭제 · 전체 색인 · 재색인 실패 시 중단 · alias 이동 직전 확인 | `ProductIndexServiceTest`, `ProductSearchIndexListenerTest` | 통과 (9개 · 6개) | 위와 같습니다 |
+| 작업 기록 · 서버 두 대 동시 요청 409 · 멈춘 작업 정리(`FILLING` · `SWITCHING_ALIAS` · alias 이동 뒤) · 시작 오류 기록 | `SearchIndexJobServiceTest` (Testcontainers PostgreSQL, 서버 두 대 흉내) | 통과 (12개) | 위와 같습니다 |
+| 작업 ID를 붙인 새 인덱스 이름 | `ProductIndexAdminTest` | 통과 (4개) | 위와 같습니다 |
 | 숨김 → 검색 제외 → 해제 → 다시 노출 (S-C02) | `ProductSearchIndexScenarioTest` | 통과 (6개) | 위와 같습니다 |
-| PR 머지 시점 CI | GitHub Actions `build` · `JUnit Test Report` | 통과 | #541 · #547 · #557 · #587 checks |
-| 상품 10만 개 검색 p95, 80 rps 검색 중 재색인 | 로컬 k6, [[product-상품-검색-LIKE에서-OpenSearch로-전환]] | 관찰값: p95 18ms(40 rps) · 재색인 중 오류 0 | [`perf/README.md`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/0b25d9e4246a0eab7e27c0d3f20802858729b579/perf/README.md) |
-| 운영 검색 단계별 p50 · p95 (#634) | 운영 Prometheus | 미실행 (지표 · 스크립트만 머지, 측정은 이슈 진행 중) | [#649](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/649) |
+| PR 머지 시점 CI | GitHub Actions `build` · `JUnit Test Report` | 통과 | #541 · #547 · #557 · #587 · #695 checks |
+| 상품 10만 개 검색 p95, 80 rps 검색 중 재색인 | 로컬 k6, [[product-상품-검색-LIKE에서-OpenSearch로-전환]] | 관찰값: p95 18ms(40 rps) · 재색인 중 오류 0 | [`perf/README.md`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/perf/README.md) |
+| 운영 검색 단계별 p50 · p95 (#634) | 운영 Prometheus | 관찰값: 상품 키워드 검색 p50 11 · p95 33ms, 가장 느린 단계 `opensearch` 22ms (2026-11-25, 599건) | [`perf/search-chatbot.md`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/perf/search-chatbot.md) (#693) |
 
-기준 커밋 전체 결과: product 484개 중 483개 통과 · 1개 건너뜀(실측용 `LiveReviewCalibrationTest`, 키 · 사진 필요) · 실패 0.
+기준 커밋 전체 결과: product 530개 중 529개 통과 · 1개 건너뜀(실측용 `LiveReviewCalibrationTest`, 키 · 사진 필요) · 실패 0 (#695 · #696을 합친 상태에서 로컬 실행).
 
 ## 8. 트러블슈팅
 
@@ -193,8 +216,9 @@ client.index(request -> request
 
 | 한계 | 후속 |
 |---|---|
-| 재색인이 동기 실행이라 DB 전체를 두 번 읽습니다 | 상품이 많아지면 비동기 · 변경분 반영을 검토합니다 (문서에 기록) |
-| 서버가 여럿이면 다른 서버의 전체 색인과 재색인이 겹치는 것을 막지 못합니다 | 운영 절차: 재색인 중에는 전체 색인을 부르지 않습니다 |
+| 재색인은 비동기가 됐지만 여전히 DB 전체를 두 번(채우기 · 따라잡기) 읽습니다 | 상품이 많아지면 따라잡기를 변경분만 반영하도록 바꿉니다 |
+| alias 이동 직전에 멈춘 작업은 새 · 옛 인덱스 중 하나가 남습니다 | 실패 이유의 안내대로 직접 지웁니다 |
+| 배포로 서버를 내리면 실행 중이던 재색인은 2분 뒤 실패로 정리됩니다 | 배포 전에 작업 조회로 진행 중인 작업이 없는지 봅니다 |
 | `LIKE` 대체에는 관련도 · 오타 · 한국어 분석이 없습니다 | 장애 중 품질 저하를 감수합니다 |
 | 동시 검색 상한 20을 넘는 순간 부하에는 `LIKE` 결과가 나갑니다 | 바꾸려면 `custom.search.opensearch.max-connections` 한 값만 고칩니다 |
 

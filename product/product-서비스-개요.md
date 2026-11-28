@@ -4,9 +4,9 @@
 >
 > **관련 Issue·PR:** 각 문서 머리말
 >
-> **정리 기준:** [`0b25d9e4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/0b25d9e4246a0eab7e27c0d3f20802858729b579) (develop, 2026-11-27)
+> **정리 기준:** [`2392eb4e`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf) (develop, 2026-11-29)
 >
-> **정리 기준일:** 2026.11.27
+> **정리 기준일:** 2026.11.29
 
 ## 목차
 
@@ -23,12 +23,12 @@ replant(C2C 식물 마켓)에서 **상품 · 품종 · 상품 검색 · 사진 �
 
 | 기능 | 내용 | 문서 |
 |---|---|---|
-| 상품 | 등록 · 수정 · 삭제 · 숨김, 상태 6개(`REVIEW_PENDING` · `REJECTED` · `ACTIVE` · `PAYMENT_PENDING` · `SOLD_OUT` · `DELETED`) | [product 서비스 카드](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/services/product.md) |
+| 상품 | 등록 · 수정 · 삭제 · 숨김, 관리자 강제 숨김(사유와 함께, 판매자는 풀 수 없음, #696), 상태 6개(`REVIEW_PENDING` · `REJECTED` · `ACTIVE` · `PAYMENT_PENDING` · `SOLD_OUT` · `DELETED`) | [product 서비스 카드](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/services/product.md) |
 | 품종 | 농사로 실내정원용 215종 + 「기타」, 판매 금지 품종은 `banned_species`로 따로 | 위와 같습니다 |
-| 상품 검색 | OpenSearch(nori · 가중치 · 오타 허용), 장애 시 DB `LIKE` | [[product-상품-검색-OpenSearch-설계-및-구현]] |
+| 상품 검색 | OpenSearch(nori · 가중치 · 오타 허용), 장애 시 DB `LIKE`, 비동기 무중단 재색인(#695) | [[product-상품-검색-OpenSearch-설계-및-구현]] |
 | 사진 검수 | OpenAI Moderation + Claude Haiku, 관리자 확인 · 이의 신청 | [[product-상품-사진-자동-검수-설계-및-구현]] |
 | 예약 · 판매 완료 | 주문 예약은 market의 내부 REST, 판매 완료 · 해제 · 재개는 market 이벤트 | [[product-이벤트와-트랜잭션-설계]] |
-| 품종 의미 검색 · 챗봇 (ai) | 임베딩 → pgvector → Claude Haiku (RAG) | [[ai-품종-의미-검색-및-챗봇-RAG-설계-및-구현]] |
+| 품종 의미 검색 · 챗봇 (ai) | 임베딩(질문 임베딩 캐시, #694) → pgvector → Claude Haiku (RAG) | [[ai-품종-의미-검색-및-챗봇-RAG-설계-및-구현]] |
 
 ## 2. 설계와 서비스 경계
 
@@ -54,15 +54,15 @@ flowchart LR
 | product → ai · notification | Kafka (Outbox) | 상품 등록 · 수정 · 상태 변경, 검수 통과 · 반려 · 지연 알림 |
 | product → 다른 내부 서비스 | 없습니다 | product는 다른 내부 서비스를 동기 호출하지 않습니다 |
 
-데이터 소유: `PRODUCT` · `PRODUCT_IMAGE` · `SPECIES` · `BANNED_SPECIES` · `IMAGE_REVIEW` · `PRODUCT_RESERVATION` · `MEMBER_REPLICA` · `OUTBOX_EVENT` 등 (전체 → [소유 테이블](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/services/product.md#소유-테이블))
+데이터 소유: `PRODUCT` · `PRODUCT_IMAGE` · `SPECIES` · `BANNED_SPECIES` · `IMAGE_REVIEW` · `PRODUCT_RESERVATION` · `MEMBER_REPLICA` · `OUTBOX_EVENT` · `SEARCH_INDEX_JOB` 등 (전체 → [소유 테이블](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/develop/docs/services/product.md#소유-테이블))
 
 ## 3. 처리 흐름과 전환 절차
 
 | 문서 | 유형 | 한 줄 요약 |
 |---|---|---|
-| [[product-상품-검색-OpenSearch-설계-및-구현]] | 기능 구현 | 이벤트 색인 · 외부 버전 · alias 무중단 재색인 · `LIKE` 대체 |
+| [[product-상품-검색-OpenSearch-설계-및-구현]] | 기능 구현 | 이벤트 색인 · 외부 버전 · alias 무중단 재색인(작업 기록 · 서버 간 잠금) · `LIKE` 대체 |
 | [[product-상품-사진-자동-검수-설계-및-구현]] | 기능 구현 | 판정 규칙 · 실판매 사진 실측 · 엔진 오류 재처리 · 관리자 확인 · 이의 신청 |
-| [[ai-품종-의미-검색-및-챗봇-RAG-설계-및-구현]] | 기능 구현 | 품종 · 상품 문서 임베딩, 유사도 하한, 답변 규칙 |
+| [[ai-품종-의미-검색-및-챗봇-RAG-설계-및-구현]] | 기능 구현 | 품종 · 상품 문서 임베딩, 유사도 하한, 답변 규칙, 질문 임베딩 캐시 · 검색 동시 실행 |
 | [[product-상품-검색-LIKE에서-OpenSearch로-전환]] | 전환 기록 | 전환 절차와 1만 · 3만 · 10만 개 측정 |
 | [[product-이벤트와-트랜잭션-설계]] | 아키텍처 기록 | Outbox · 상품 버전 · 트랜잭션 밖 외부 호출 · REST와 이벤트 경계 |
 | [[product-트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] | 트러블슈팅 | 연결 풀 · 동시 검색 상한 (#587) |
