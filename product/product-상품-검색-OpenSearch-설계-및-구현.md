@@ -2,11 +2,11 @@
 >
 > **대상 서비스·모듈:** `services/product` (`product.search`, `product.messaging.ProductSearchIndexListener`)
 >
-> **관련 Issue·PR:** #483(Feature) · [#541](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/541)(#485 색인) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)(#486 검색 전환) · [#557](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/557)(#487 오타 · 재색인) · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587)(#574 무응답 대응) · [#695](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/695)(#563 비동기 재색인 · 서버 간 잠금)
+> **관련 Issue·PR:** #483(Feature) · [#541](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/541)(#485 색인) · [#547](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/547)(#486 검색 전환) · [#557](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/557)(#487 오타 · 재색인) · [#587](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/587)(#574 무응답 대응) · [#695](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/695)(#563 비동기 재색인 · 서버 간 잠금) · [#700](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/700)(#637 정합성 점검 배치)
 >
-> **정리 기준:** [`2392eb4e`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf) (develop, 2026-11-29)
+> **정리 기준:** [`2392eb4e`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf) (develop, 2026-11-29). 정합성 점검(#700)은 [`19e98bcc`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/19e98bcc472d82351095e74b0d629e96903b40ae) (develop, 2026-12-01)
 >
-> **정리 기준일:** 2026.11.29
+> **정리 기준일:** 2026.12.01
 
 ## 목차
 
@@ -34,6 +34,7 @@
 | 오타 허용 · 설명 검색 · alias 무중단 재색인 API | #557 |
 | 응답 없는 OpenSearch에서도 대체가 동작하도록 연결 풀 · 동시 검색 상한 | #587 → [[product-트러블슈팅-OpenSearch-무응답-시-검색-요청-멈춤]] |
 | 무중단 재색인을 비동기(202 + 작업 조회)로, 작업 기록 · 서버 간 잠금 · 멈춘 작업 정리 | #695 |
+| 매일 04시 DB와 검색 문서 버전을 비교해 빠진 · 옛 문서를 고치는 정합성 점검 배치 | #700 |
 
 전환 전후 성능은 [[product-상품-검색-LIKE에서-OpenSearch로-전환]]에 있습니다.
 
@@ -130,6 +131,23 @@ flowchart LR
     E --> F["옛 인덱스 삭제<br/>CLEANING_UP → COMPLETED"]
 ```
 
+### 정합성 점검 (매일 04시, #637)
+
+이벤트 색인이 DLT로 빠졌거나 Outbox 발행을 포기하면 문서가 DB와 어긋난 채 남습니다. 이를 매일 한 번 찾아 고칩니다. 작업 행 · 잠금은 재색인과 같은 것을 써서, 재색인 · 전체 색인이 돌고 있으면 이번 회차는 건너뜁니다.
+
+```mermaid
+flowchart LR
+    S["스케줄러 04시<br/>(회차 = scheduled_for)"] --> J{"작업 행 등록<br/>다른 색인 작업 · 같은 회차 있음?"}
+    J -- 예 --> N[이번 회차 건너뜀]
+    J -- 아니오 --> A["DB 상품 500개씩 읽기<br/>+ 같은 id 문서 버전 mget 1번"]
+    A --> B{"문서 없음 · 옛 버전?"} -- 예 --> R[다시 색인]
+    A --> C{"삭제 상품인데 문서 있음?"} -- 예 --> D[문서 삭제]
+    A --> E["문서를 id 순서로 훑기<br/>DB에 행 없는 문서 삭제 (정상이면 0)"]
+    R & D & E --> M["고친 상품 id 경고 로그 · 지표<br/>못 고친 건 있으면 FAILED"]
+```
+
+맞는 문서는 쓰지 않고, 고치는 쓰기도 외부 버전이라 점검과 이벤트 색인이 겹쳐도 옛 값이 새 값을 덮지 않습니다.
+
 하트비트가 2분 넘게 끊긴 작업은 다음 요청 · 정리 스케줄러(1분)가 `FAILED`로 바꿉니다. `FILLING`에서 멈췄으면 새 인덱스도 지우고, `SWITCHING_ALIAS`부터는 실행이 깨어나 alias를 옮겼을 수 있어 지우지 않습니다.
 
 ## 5. 주요 구현 내용
@@ -175,6 +193,13 @@ client.index(request -> request
         .requireAlias(true));                       // alias가 없으면 실패 (매핑 없는 인덱스 자동 생성 방지)
 ```
 
+정합성 점검(#637)은 아래 코드입니다.
+
+| 내용 | 코드 |
+|---|---|
+| 정합성 점검 (버전 비교 · 고치기 · 고아 문서) | [`ProductIndexService.java#L150-L247`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/19e98bcc472d82351095e74b0d629e96903b40ae/services/product/src/main/java/com/justcommit/backend/product/search/application/ProductIndexService.java#L150-L247) (#700 기준 커밋) |
+| 정합성 점검 스케줄 · 회차 중복 막기 | [`SearchIndexConsistencyScheduler.java#L38-L49`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/19e98bcc472d82351095e74b0d629e96903b40ae/services/product/src/main/java/com/justcommit/backend/product/search/application/SearchIndexConsistencyScheduler.java#L38-L49) · [`SearchIndexJobService.java#L97-L110`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/19e98bcc472d82351095e74b0d629e96903b40ae/services/product/src/main/java/com/justcommit/backend/product/search/application/SearchIndexJobService.java#L97-L110) (#700 기준 커밋) |
+
 ## 6. 예외 처리 및 엣지 케이스
 
 | 상황 | 처리 |
@@ -190,6 +215,8 @@ client.index(request -> request
 | 실패 처리된 뒤 실행이 늦게 깨어날 때 | 다음 진행 기록(배치 · 단계 전환)에서 멈춥니다. alias 이동 바로 앞에도 한 번 확인해, 실패 처리된 작업은 alias를 옮기지 않습니다 (리뷰 반영) |
 | alias 이동 직전(`SWITCHING_ALIAS`)에 멈춘 작업 | 새 인덱스를 지우지 않고 실패 이유에 「alias가 가리키는 쪽을 확인해 안 쓰는 인덱스를 직접 지움」을 남깁니다 (지우면 방금 옮긴 인덱스가 사라질 수 있음) |
 | 시작 단계(상품 수 세기 · 시작 기록) DB 오류 | `QUEUED`로 남기지 않고 바로 `FAILED`로 기록해 다음 요청이 막히지 않습니다 (리뷰 반영) |
+| 정합성 점검 회차가 두 파드에서 동시에 깰 때 | 예정 실행 시각 `scheduled_for` 부분 유니크(`uk_search_index_job_scheduled`, Flyway `V17`)로 한 파드만 등록하고, 늦게 깬 쪽은 409로 건너뜁니다 |
+| 점검 중 고치지 못한 문서 | 작업을 `FAILED`로 남기고, 고친 · 못 고친 수를 `product_search_consistency_documents_total{result}`로 셉니다 |
 | 상품 DB를 비우고 다시 시작 | 남은 문서의 버전이 더 커서 건너뜁니다. 인덱스(`products_v*`)도 지운 뒤 앱을 다시 띄웁니다 |
 
 ## 7. 테스트 및 검증 결과
@@ -200,13 +227,14 @@ client.index(request -> request
 | 연결 거부 · 연결 시간 초과는 2번, 읽기 시간 초과 · 풀 대기 초과는 1번 시도, 상한이 차면 0.2초 뒤 대체 | `OpenSearchProductSearchTest`, 기준 커밋 로컬 | 통과 (6개) | 위와 같습니다 |
 | 색인 · 삭제 · 전체 색인 · 재색인 실패 시 중단 · alias 이동 직전 확인 | `ProductIndexServiceTest`, `ProductSearchIndexListenerTest` | 통과 (9개 · 6개) | 위와 같습니다 |
 | 작업 기록 · 서버 두 대 동시 요청 409 · 멈춘 작업 정리(`FILLING` · `SWITCHING_ALIAS` · alias 이동 뒤) · 시작 오류 기록 | `SearchIndexJobServiceTest` (Testcontainers PostgreSQL, 서버 두 대 흉내) | 통과 (12개) | 위와 같습니다 |
+| 정합성 점검: 빠진 · 옛 문서 다시 색인, 삭제 상품 · 고아 문서 삭제, 맞는 문서 쓰지 않음, 같은 회차 한 번만, 다른 작업 중이면 건너뜀 | `ProductIndexServiceTest` · `SearchIndexJobServiceTest` · `ProductSearchIntegrationTest` (#700 기준 커밋 로컬) | 통과 (10 · 17 · 14개) | `./gradlew :services:product:test`, 2026-12-01 |
 | 작업 ID를 붙인 새 인덱스 이름 | `ProductIndexAdminTest` | 통과 (4개) | 위와 같습니다 |
 | 숨김 → 검색 제외 → 해제 → 다시 노출 (S-C02) | `ProductSearchIndexScenarioTest` | 통과 (6개) | 위와 같습니다 |
 | PR 머지 시점 CI | GitHub Actions `build` · `JUnit Test Report` | 통과 | #541 · #547 · #557 · #587 · #695 checks |
 | 상품 10만 개 검색 p95, 80 rps 검색 중 재색인 | 로컬 k6, [[product-상품-검색-LIKE에서-OpenSearch로-전환]] | 관찰값: p95 18ms(40 rps) · 재색인 중 오류 0 | [`perf/README.md`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/perf/README.md) |
 | 운영 검색 단계별 p50 · p95 (#634) | 운영 Prometheus | 관찰값: 상품 키워드 검색 p50 11 · p95 33ms, 가장 느린 단계 `opensearch` 22ms (2026-11-25, 599건) | [`perf/search-chatbot.md`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/2392eb4ecf90c6dd36fabd50c234d3b9ff2f93cf/perf/search-chatbot.md) (#693) |
 
-기준 커밋 전체 결과: product 530개 중 529개 통과 · 1개 건너뜀(실측용 `LiveReviewCalibrationTest`, 키 · 사진 필요) · 실패 0 (#695 · #696을 합친 상태에서 로컬 실행).
+기준 커밋 전체 결과: product 530개 중 529개 통과 · 1개 건너뜀(실측용 `LiveReviewCalibrationTest`, 키 · 사진 필요) · 실패 0 (#695 · #696을 합친 상태에서 로컬 실행). `19e98bcc`(#700 포함): product 572개 중 569개 통과 · 3개 건너뜀(실측용) · 실패 0 (2026-12-01).
 
 ## 8. 트러블슈팅
 
@@ -219,6 +247,8 @@ client.index(request -> request
 | 재색인은 비동기가 됐지만 여전히 DB 전체를 두 번(채우기 · 따라잡기) 읽습니다 | 상품이 많아지면 따라잡기를 변경분만 반영하도록 바꿉니다 |
 | alias 이동 직전에 멈춘 작업은 새 · 옛 인덱스 중 하나가 남습니다 | 실패 이유의 안내대로 직접 지웁니다 |
 | 배포로 서버를 내리면 실행 중이던 재색인은 2분 뒤 실패로 정리됩니다 | 배포 전에 작업 조회로 진행 중인 작업이 없는지 봅니다 |
+| 정합성 점검은 상품 버전으로만 비교해, 품종명 · 별칭 · 학명만 바뀐 경우는 찾지 못합니다 | 그때는 무중단 재색인으로 맞춥니다 |
+| 점검 결과 Slack 알림(#638)은 없습니다 | 작업 조회 · 로그 · 지표로 확인 (Sprint 4에서 제외) |
 | `LIKE` 대체에는 관련도 · 오타 · 한국어 분석이 없습니다 | 장애 중 품질 저하를 감수합니다 |
 | 동시 검색 상한 20을 넘는 순간 부하에는 `LIKE` 결과가 나갑니다 | 바꾸려면 `custom.search.opensearch.max-connections` 한 값만 고칩니다 |
 

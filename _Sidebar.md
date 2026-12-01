@@ -9,6 +9,7 @@
 - [[상품 검색 (OpenSearch)|product-상품-검색-OpenSearch-설계-및-구현]]
 - [[LIKE → OpenSearch 전환|product-상품-검색-LIKE에서-OpenSearch로-전환]]
 - [[사진 자동 검수|product-상품-사진-자동-검수-설계-및-구현]]
+- [[관리자 확인 비율 줄이기 실험|product-사진-검수-관리자-확인-비율-줄이기-실험]]
 - [[이벤트 · 트랜잭션 설계|product-이벤트와-트랜잭션-설계]]
 - [[OpenSearch 무응답 장애 대응 구현 기록 (#587)|product-OpenSearch-무응답-장애-대응-구현-기록]]
 - 트러블슈팅
@@ -20,6 +21,7 @@
 - [[품종 의미 검색 · 챗봇 (RAG)|ai-품종-의미-검색-및-챗봇-RAG-설계-및-구현]]
 - 트러블슈팅
   - [[챗봇 고정 문장 답변|ai-트러블슈팅-챗봇-고정-문장-답변]]
+  - [[벡터 검색 10번째부터 느려짐|ai-트러블슈팅-벡터-검색이-10번째-요청부터-느려짐]]
 
 **member**
 - [Spring Security · JWT 인증인가 설계](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/Spring-Security-%C2%B7-JWT-%EC%9D%B8%EC%A6%9D%EC%9D%B8%EA%B0%80-%EC%84%A4%EA%B3%84>)
