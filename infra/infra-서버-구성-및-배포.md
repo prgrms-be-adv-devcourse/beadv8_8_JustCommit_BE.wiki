@@ -2,9 +2,9 @@
 >
 > **대상:** 앱 서버 · 데이터 서버, `Dockerfile`, `deploy/k3s/`, `deploy/scripts/cleanup-images.sh`, `.github/workflows/cd.yml`
 >
-> **관련 Issue·PR:** [#299](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/299)(앱 서버 K3s 구성) · [#301](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/301)(CD · 관측) · [#360](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/360)(공통 Dockerfile) · [#492](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/492)(CD) · [#491](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/491)(K3s · compose · Nginx) · [#556](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/556)(기동 대기 · 실패 로그) · [#591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591)(배포 태그 파일) · [#674](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/674) · [#741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741)(배포 뒤 옛 이미지 정리)
+> **관련 Issue·PR:** [#299](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/299)(앱 서버 K3s 구성) · [#301](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/301)(CD · 관측) · [#360](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/360)(공통 Dockerfile) · [#492](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/492)(CD) · [#491](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/491)(K3s · compose · Nginx) · [#556](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/556)(기동 대기 · 실패 로그) · [#591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591)(배포 태그 파일) · [#674](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/674) · [#741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741)(배포 뒤 옛 이미지 정리) · [#743](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/743)(HTTPS HTTP/2)
 >
-> **정리 기준:** [`1fc3d32a`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/1fc3d32a824fbdf4dec17104de758f7f64825b94) (develop, 2026-12-02). 11/27까지 정리한 내용의 코드 링크는 [`ab822eb4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/ab822eb48f92706ceebedfae00cef70dc7af94ca) 고정 링크를 그대로 둡니다
+> **정리 기준:** [`b0c52eb1`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/b0c52eb1496cfedeca707a6de387152b0c9e837e) (develop, 2026-12-02). 11/27까지 정리한 내용의 코드 링크는 [`ab822eb4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/ab822eb48f92706ceebedfae00cef70dc7af94ca) 고정 링크를 그대로 둡니다
 >
 > **정리 기준일:** 2026.12.02
 
@@ -86,6 +86,7 @@ Gateway는 K3s Service 이름으로 market에 요청을 보내고, K3s가 살아
 | 항목 | 구성 |
 | --- | --- |
 | 외부 공개 | 80 · 443만 엽니다. HTTPS는 Let's Encrypt + Certbot으로 자동 갱신합니다 ([AWS 「주의」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/docs/infra/aws.md#L32-L33)). |
+| HTTP 버전 | 브라우저와 Nginx 사이는 HTTP/2, Nginx → Gateway는 HTTP/1.1입니다. Certbot이 넣은 443 `listen` 두 줄에 `http2`를 붙였습니다(Nginx 1.24 형식). HTTP/1.1에서는 브라우저가 같은 주소로 연결을 6개까지만 열어, 탭마다 연결을 계속 잡는 알림 SSE 때문에 API · 챗봇 스트림 요청이 브라우저 안에서 줄을 설 수 있었습니다 ([replant.conf 머리말](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/b0c52eb1496cfedeca707a6de387152b0c9e837e/deploy/nginx/replant.conf#L10-L14), [AWS 「주의」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/b0c52eb1496cfedeca707a6de387152b0c9e837e/docs/infra/aws.md#L33), [#742](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/742)). |
 | Nginx | 프론트 정적 파일을 제공하고, API 경로는 Gateway NodePort로 넘깁니다. `/internal/**`은 404로 막고, `X-Forwarded-For` · `X-Real-IP`를 접속 주소로 덮어씁니다 ([PR #491](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/491)). |
 | 서비스 · Redis 포트 | 서버 사설 IP에만 바인딩합니다. Redis는 비밀번호 · `noeviction` · AOF를 씁니다. |
 | 데이터 서버 포트 | 사설 IP에만 열고, 보안 그룹은 앱 서버 보안 그룹에서 오는 5432 · 9092 · 9200만 허용합니다. |
@@ -203,6 +204,7 @@ set_tag() {
 | 2026-11-19 | 기동 대기 120초 · 실패 로그 | [#556](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/556) |
 | 2026-11-20 | 배포 태그 파일 · `apply.sh` | [#591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591) |
 | 2026-12-02 | 배포 뒤 옛 이미지 정리 | [#741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741) |
+| 2026-12-02 | 공개 주소 HTTPS를 HTTP/2로 (서버 Nginx 설정, reload) | [#743](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/743) |
 
 ## 4. 검증 및 남은 작업
 
@@ -221,6 +223,7 @@ set_tag() {
 | 이 문서 작성 중 재실행 | — | 미실행 | 운영 서버 변경을 피하려고 파드 삭제 · 배포를 다시 하지 않았습니다. |
 | 옛 이미지 정리 dry-run | 운영 앱 서버, 2026-12-02 05:03 KST. 스크립트를 인자 없이 실행 | 통과 (지울 태그 47개. 서비스마다 사용 중 태그 + 직전 1개를 남김. 목록에 쓰는 이미지 · 볼륨 · 다른 이미지 없음) | [PR #741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741) 「To Reviewers」 |
 | 옛 이미지 정리 첫 실행 | 운영, PR #741 머지 뒤 CD(`cd.yml`이 바뀌어 8개 서비스 전체 배포) 마지막 단계, 2026-12-02 05:13 KST | 통과 (태그 54개 지움 · 실패 0, 디스크 80% → 48%(23G → 14G / 29G). 서비스 8개 정상(compose 5개 healthy, K3s 파드 5개 Ready), 볼륨 4개 그대로, 공개 주소 200) | CD 실행 로그, [#674](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/674) 닫는 댓글 |
+| HTTP/2 적용 | 운영 앱 서버, 2026-12-02. `nginx -t` 뒤 `systemctl reload`, 서버에서 `curl --http2 https://replant.kro.kr/`, 브라우저 개발자 도구 Protocol 열(강력 새로고침) | 통과 (서버 curl HTTP/2 200, `http://` → 301 그대로. 브라우저에서 replant.kro.kr 요청이 `h2`, 알림 SSE 연결 유지 · 챗봇 스트리밍 · Grafana 정상) | [#742](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/742) |
 
 ### 4.2 한계와 남은 작업
 
