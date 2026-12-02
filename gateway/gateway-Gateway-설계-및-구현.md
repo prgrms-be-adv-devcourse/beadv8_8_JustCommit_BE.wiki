@@ -2,7 +2,7 @@
 >
 > **대상:** `gateway` 모듈, `deploy/k3s/gateway.yaml`
 >
-> **관련 Issue·PR:** [#229](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/229) · [#320](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/320)(Gateway 구성 · JWT 1차 검증) · [#551](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/551)(X-Forwarded 헤더) · [#645](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/645)(리뷰 라우트) · [#675](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/675)(힙 · 연결 풀 상한) · [#699](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/699)(챗봇 스트리밍)
+> **관련 Issue·PR:** [#229](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/229) · [#320](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/320)(Gateway 구성 · JWT 1차 검증) · [#551](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/551)(X-Forwarded 헤더) · [#645](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/645)(리뷰 라우트) · [#675](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/675)(힙 · 연결 풀 상한) · [#699](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/699)(챗봇 스트리밍) · [#765](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/765)(중복 확인 요청 수 제한)
 >
 > **정리 기준:** [`a53b5e4a`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/a53b5e4a89f7a2773b8daf5fea98179bf219a48c) (develop, 2026-12-02)
 >
@@ -45,6 +45,7 @@ Gateway는 **Spring Cloud Gateway**(SCG, 경로 규칙과 필터를 설정 파�
 | 2026-11-19 | Nginx가 붙인 `X-Forwarded-*`를 믿고 서비스까지 넘김 (카카오 로그인 redirect 주소가 내부 주소로 나가던 문제) | [#551](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/551) |
 | 2026-11-27 | 과부하 OOMKilled 대응: 힙 45% · 연결 풀 상한 100 · 자리 대기 초과 503 | [#675](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/675) |
 | 2026-11 ~ 12 | 서비스 기능에 맞춘 라우트 · 공개 경로 추가 (탈퇴 20초, 카카오 연결 해제 웹훅, 품종 의미 검색 · 챗봇 요청 수 제한, 리뷰, 챗봇 스트리밍) | [#530](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/530) · [#566](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/566) · [#572](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/572) · [#578](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/578) · [#645](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/645) · [#699](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/699) |
+| 2026-12-02 | 닉네임 · 휴대폰 중복 확인에 IP당 요청 수 제한, 카카오 로그인 시작은 제한 없음으로 확정 (member 담당과 합의) | [#765](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/765) |
 
 ## 2. 요구사항 및 정책
 
@@ -96,6 +97,7 @@ flowchart LR
 | 경로 | 서비스 | 다른 점 |
 | --- | --- | --- |
 | `POST /api/v1/auth/login` · `auth/email/send` · `auth/accountReminders` | member | IP당 요청 수 제한 |
+| `GET /api/v1/users/nicknameAvailability` · `users/phoneAvailability` | member | IP당 요청 수 제한 (#765) |
 | `POST /api/v1/users/me/withdrawal` | member | 응답 20초 (탈퇴는 여러 서비스 확인 · 카카오 연결 해제가 이어짐) |
 | `/api/v1/auth/**` · `users/**` · `sellers/**` · `/oauth2/**` · `/login/oauth2/**` | member | |
 | `/api/v1/products/**` · `species/**` · `admin/imageReviews/**` · `admin/products/**` | product | |
@@ -135,10 +137,12 @@ SCG의 `RequestRateLimiter`는 **토큰 통** 방식입니다. 통에 「요청�
 | --- | --- | --- |
 | 로그인 · 인증번호 발송 · 가입 계정 안내 (경로마다 따로) | IP | 처음 5번은 연속으로 되고, 그 뒤로는 12초마다 1번 (요청 1번에 12개) |
 | 품종 의미 검색 (부를 때마다 OpenAI 임베딩 비용) | IP | 처음 10번 연속, 그 뒤 6초마다 1번 (요청 1번에 6개) |
+| 닉네임 · 휴대폰 중복 확인 (경로마다 따로, #765) | IP | 품종 의미 검색과 같음. 가입된 번호 · 닉네임을 대입해 알아내는 것을 막고, 입력 중에 여러 번 부르므로 로그인보다 넉넉하게 |
 | 챗봇 (외부 AI 비용) | 회원 ID | 처음 10번 연속, 그 뒤 6초마다 1번. 같은 IP여도 회원마다 따로 |
 
 - **IP는 Nginx가 정한 값만 씁니다** ([ClientIpKeyResolver](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/a53b5e4a89f7a2773b8daf5fea98179bf219a48c/gateway/src/main/java/com/justcommit/backend/gateway/ratelimit/ClientIpKeyResolver.java#L23-L31)). Nginx가 `X-Forwarded-For`를 실제 접속 IP 하나로 덮어써서 넘기므로, 사용자가 헤더를 꾸며도 다른 IP로 세지 않습니다.
 - **회원 ID는 인증 필터가 기록한 값입니다** ([MemberKeyResolver](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/a53b5e4a89f7a2773b8daf5fea98179bf219a48c/gateway/src/main/java/com/justcommit/backend/gateway/ratelimit/MemberKeyResolver.java#L18-L21)).
+- **카카오 로그인 시작(`/oauth2/authorization/kakao`)은 일부러 제한하지 않습니다.** 카카오 인증 화면으로 보내기만 해서 우리 쪽 비용이 거의 없고, 브라우저가 페이지를 이동하는 흐름이라 429가 나면 사용자에게 JSON 오류 화면이 그대로 보입니다.
 - 위 경로 밖에는 기본 제한이 없습니다.
 
 ### 5.4 타임아웃과 연결 풀
@@ -222,7 +226,7 @@ SCG의 `RequestRateLimiter`는 **토큰 통** 방식입니다. 통에 「요청�
 | --- | --- |
 | 공개 경로를 두 곳에서 관리 | Gateway `PublicPaths`와 각 서비스 Security 설정이 같아야 합니다. 한쪽만 바꾸면 401이 나거나 검사 없이 통과합니다. 서로 같은지 자동으로 확인하는 장치는 없습니다. |
 | 알림 SSE가 연결 풀을 차지 | 동시 구독이 200을 넘으면 notification 쪽 요청도 503이 날 수 있습니다. 구독이 늘면 풀 크기를 경로별로 나누는 것을 검토합니다. |
-| 기본 요청 수 제한 없음 | 위 다섯 경로 밖에는 제한이 없습니다. 카카오 로그인 시작 · 중복 확인 경로의 제한은 정하지 않았습니다. |
+| 기본 요청 수 제한 없음 | 위 일곱 경로 밖에는 제한이 없습니다. 카카오 로그인 시작은 브라우저 이동 흐름이라 일부러 제한하지 않았습니다(#765). |
 | 준비 확인이 포트만 봄 | K3s readiness가 8080이 열렸는지만 봅니다. actuator 헬스 경로로 바꿀 수 있습니다. |
 
 ## 9. 참고 자료
