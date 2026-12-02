@@ -2,6 +2,8 @@
 
 replant는 직접 키운 식물을 사고파는 C2C 식물 마켓입니다. 이 Wiki에서는 백엔드의 주요 기능을 어떤 이유로 설계했고, 어떻게 구현하고 검증했는지 정리합니다.
 
+> **처음 오셨나요?** [처음 읽는 사람을 위한 replant 백엔드 안내](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%EC%B2%98%EC%9D%8C-%EC%9D%BD%EB%8A%94-%EC%82%AC%EB%9E%8C%EC%9D%84-%EC%9C%84%ED%95%9C-replant-%EB%B0%B1%EC%97%94%EB%93%9C-%EC%95%88%EB%82%B4>)에서 서비스 구성, 요청이 지나는 길, 용어, 읽는 순서를 10분 안에 볼 수 있습니다.
+
 ## 1. 프로젝트 문서
 
 설계와 정책의 기준은 저장소의 `docs/`입니다. 세미 프로젝트의 모듈형 모놀리스와 최종 프로젝트의 서비스 분리 과정은 문서에 기록된 기준 버전과 함께 확인할 수 있습니다.
@@ -25,6 +27,7 @@ replant는 직접 키운 식물을 사고파는 C2C 식물 마켓입니다. 이 
 | 인프라 | [트러블슈팅: Gateway 과부하 OOMKilled](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-Gateway-%EA%B3%BC%EB%B6%80%ED%95%98-OOMKilled>) | 게시됨 |
 | 인프라 | [트러블슈팅: Tempo 컴팩션 OOMKilled](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-Tempo-%EC%BB%B4%ED%8C%A9%EC%85%98-OOMKilled>) | 게시됨 |
 | 인프라 | [트러블슈팅: 데이터 서버 관측 설정 미반영](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%84%9C%EB%B2%84-%EA%B4%80%EC%B8%A1-%EC%84%A4%EC%A0%95-%EB%AF%B8%EB%B0%98%EC%98%81>) | 게시됨 |
+| Gateway | [Gateway 설계 및 구현](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/gateway-Gateway-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B5%AC%ED%98%84>) | 게시됨 |
 | 회원·인증 | [Spring Security · JWT 인증인가 설계](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/Spring-Security-%C2%B7-JWT-%EC%9D%B8%EC%A6%9D%EC%9D%B8%EA%B0%80-%EC%84%A4%EA%B3%84>) | 게시됨 |
 | 회원·인증 | [카카오 소셜 로그인 및 연결 해제 웹훅 구현 기록](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%EC%B9%B4%EC%B9%B4%EC%98%A4-%EC%86%8C%EC%85%9C-%EB%A1%9C%EA%B7%B8%EC%9D%B8-%EB%B0%8F-%EC%97%B0%EA%B2%B0-%ED%95%B4%EC%A0%9C-%EC%9B%B9%ED%9B%85-%EA%B5%AC%ED%98%84-%EA%B8%B0%EB%A1%9D>) | 게시됨 |
 | 회원·인증 | [계좌 변경 및 HMAC 기반 중복 검증](<https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/%EA%B3%84%EC%A2%8C-%EB%B3%80%EA%B2%BD-%EB%B0%8F-HMAC-%EA%B8%B0%EB%B0%98-%EC%A4%91%EB%B3%B5-%EA%B2%80%EC%A6%9D>) | 게시됨 |
