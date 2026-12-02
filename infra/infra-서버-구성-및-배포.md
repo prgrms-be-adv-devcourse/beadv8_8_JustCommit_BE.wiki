@@ -1,12 +1,12 @@
 > **담당 범위:** 설계 · 구성 · 배포 자동화
 >
-> **대상:** 앱 서버 · 데이터 서버, `Dockerfile`, `deploy/k3s/`, `.github/workflows/cd.yml`
+> **대상:** 앱 서버 · 데이터 서버, `Dockerfile`, `deploy/k3s/`, `deploy/scripts/cleanup-images.sh`, `.github/workflows/cd.yml`
 >
-> **관련 Issue·PR:** [#299](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/299)(앱 서버 K3s 구성) · [#301](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/301)(CD · 관측) · [#360](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/360)(공통 Dockerfile) · [#492](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/492)(CD) · [#491](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/491)(K3s · compose · Nginx) · [#556](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/556)(기동 대기 · 실패 로그) · [#591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591)(배포 태그 파일)
+> **관련 Issue·PR:** [#299](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/299)(앱 서버 K3s 구성) · [#301](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/301)(CD · 관측) · [#360](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/360)(공통 Dockerfile) · [#492](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/492)(CD) · [#491](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/491)(K3s · compose · Nginx) · [#556](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/556)(기동 대기 · 실패 로그) · [#591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591)(배포 태그 파일) · [#674](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/674) · [#741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741)(배포 뒤 옛 이미지 정리)
 >
-> **정리 기준:** [`ab822eb4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/ab822eb48f92706ceebedfae00cef70dc7af94ca) (develop, 2026-11-27)
+> **정리 기준:** [`1fc3d32a`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/1fc3d32a824fbdf4dec17104de758f7f64825b94) (develop, 2026-12-02). 11/27까지 정리한 내용의 코드 링크는 [`ab822eb4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/ab822eb48f92706ceebedfae00cef70dc7af94ca) 고정 링크를 그대로 둡니다
 >
-> **정리 기준일:** 2026.11.27
+> **정리 기준일:** 2026.12.02
 
 ## 목차
 
@@ -141,6 +141,7 @@ sequenceDiagram
         RN->>RN: compose pull → up -d --wait (180초)
         RN->>RN: 성공한 서비스만 배포 태그 파일 갱신
     end
+    RN->>RN: 모두 성공하면 옛 이미지 정리 (cleanup-images.sh --apply)
 ```
 
 | 단계 | 동작 |
@@ -148,6 +149,7 @@ sequenceDiagram
 | 서비스 고르기 | `gateway/` → gateway, `services/{x}/` → x로 고릅니다. `common/` · `Dockerfile` · Gradle 설정 · `cd.yml`이 바뀌면 8개 전체를, 문서만 바뀌면 아무것도 빌드하지 않습니다 ([cd.yml#L44-L83](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/.github/workflows/cd.yml#L44-L83)). |
 | 빌드 | 서비스별 matrix로 빌드하고 GHA 레이어 캐시를 씁니다. 한 서비스가 실패해도 나머지는 올립니다(`fail-fast: false`) ([#L85-L124](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/.github/workflows/cd.yml#L85-L124)). |
 | 배포 | 빌드가 하나라도 실패하면 배포하지 않습니다. K3s 서비스는 파드를 하나씩 새 이미지로 바꾸고, compose 서비스는 그 서비스만 새 이미지로 띄워 healthy가 될 때까지 기다립니다 ([#L126-L262](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/.github/workflows/cd.yml#L126-L262)). |
+| 옛 이미지 정리 | 배포가 모두 성공하면 마지막 단계에서 `deploy/scripts/cleanup-images.sh --apply`를 실행합니다. 배포가 실패하면 실행하지 않습니다 ([cd.yml#L368-L371](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/.github/workflows/cd.yml#L368-L371)). |
 | 순서 | 배포는 한 번에 하나씩 실행하고, 앞 실행을 취소하지 않고 줄을 세웁니다 ([#L20-L23](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/.github/workflows/cd.yml#L20-L23)). |
 
 ### 3.2 배포 안전장치
@@ -163,6 +165,7 @@ sequenceDiagram
 | 배포 태그 파일 | compose 서비스는 서버 `~/replant/.env`의 `{서비스}_TAG`로 뜹니다. CD는 healthy까지 성공한 서비스만 이 파일을 갱신하고, compose 파일에는 `:latest` 폴백이 없어 태그가 없으면 오류로 멈춥니다. | 11/20 태그 없이 `docker compose up -d --force-recreate`를 실행해 서비스 4개가 11/17의 `:latest`로 되돌아갔습니다 (#591). |
 | `apply.sh` | K3s 매니페스트를 적용할 때 지금 떠 있는 이미지를 유지합니다. `kubectl apply`를 직접 쓰면 매니페스트의 `:latest`로 되돌아가므로 금지합니다 ([apply.sh](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/deploy/k3s/apply.sh#L1-L29)). | 같은 날 `kubectl apply -f ai.yaml` 안내에도 같은 위험이 있었습니다(실행하지는 않음) (#591). |
 | GHCR 로그인 | 실행마다 `GITHUB_TOKEN`으로 임시 폴더에 로그인하고 끝나면 지웁니다. | 서버의 Docker 설정을 건드리지 않습니다 (#492). |
+| 옛 이미지 정리 | 서비스 이미지(`replant-*`)만 대상으로, 서비스마다 컨테이너 · 파드가 쓰는 이미지(멈춘 것 포함) + 배포 태그 파일의 태그 + 그다음으로 새 태그 1개(되돌리기용)를 남기고 나머지 태그(`latest` 포함)를 지웁니다. compose는 `docker rmi`, K3s는 `k3s crictl rmi`로 `-f` 없이 하나씩 지워, 쓰는 이미지는 지워지지 않습니다. 볼륨과 다른 이미지(404-express · 503-bank · alloy · redis · K3s 시스템)는 건드리지 않습니다. 못 지운 이미지가 있어도 경고만 남기고 배포를 실패로 만들지 않습니다 ([cleanup-images.sh](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/deploy/scripts/cleanup-images.sh#L8-L12)). | 배포마다 커밋 태그 이미지가 쌓여 앱 서버 디스크가 80%(23G / 29G)까지 찼습니다 (#674). |
 
 배포 태그 파일은 한 줄만 바꾸고 같은 폴더의 임시 파일에 쓴 뒤 `mv`로 교체해, 중간에 깨진 파일이 남지 않게 합니다.
 
@@ -176,12 +179,15 @@ set_tag() {
 }
 ```
 
+옛 이미지 정리는 두 가지를 정해서 구현했습니다(#674, 2026-12-02 결정). 되돌리기용으로 서비스마다 직전 태그 1개를 남겨, 배포가 잘못됐을 때 GHCR에서 다시 받지 않고 바로 바꿀 수 있게 했습니다. 실행 시점은 CD 배포 뒤로만 정했습니다. 이미지는 배포 때만 쌓이므로 매일 도는 타이머는 두지 않았고, 설정이 레포(`cd.yml`)에만 있어 서버에 따로 등록할 것이 없습니다. 스크립트는 인자 없이 실행하면 지울 목록만 출력(dry-run)하고, `--apply`를 줘야 지웁니다.
+
 ### 3.3 되돌리기
 
 | 대상 | 방법 |
 | --- | --- |
 | K3s 롤아웃 실패 | 옛 파드가 계속 응답합니다. `kubectl -n replant rollout undo deploy/<서비스>`로 되돌립니다. |
 | compose 서비스 | 배포 태그 파일에서 그 서비스 줄만 원하는 커밋 태그로 바꾸고 그 서비스만 `up -d`합니다. |
+| 서버에 남은 이미지 | 옛 이미지 정리 뒤에도 서비스마다 직전 태그 1개가 서버에 남아 있어, 그 태그로 되돌릴 때는 다시 받지 않습니다. 더 오래된 태그는 GHCR에서 다시 받습니다. |
 
 ### 3.4 PR CI
 
@@ -196,6 +202,7 @@ set_tag() {
 | 2026-11-18 | 앱 서버 K3s · compose · Nginx 구성 | [#491](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/491) |
 | 2026-11-19 | 기동 대기 120초 · 실패 로그 | [#556](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/556) |
 | 2026-11-20 | 배포 태그 파일 · `apply.sh` | [#591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591) |
+| 2026-12-02 | 배포 뒤 옛 이미지 정리 | [#741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741) |
 
 ## 4. 검증 및 남은 작업
 
@@ -212,20 +219,25 @@ set_tag() {
 | 배포 태그 파일 · `apply.sh` | 로컬 compose `config` 4가지 경우, 태그 함수, `apply.sh` 동작 | 통과 (로컬) | [PR #591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591) |
 | 실패 로그 가림 | 로컬 예시 9줄 | 통과 (로컬) | [PR #556](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/556) |
 | 이 문서 작성 중 재실행 | — | 미실행 | 운영 서버 변경을 피하려고 파드 삭제 · 배포를 다시 하지 않았습니다. |
+| 옛 이미지 정리 dry-run | 운영 앱 서버, 2026-12-02 05:03 KST. 스크립트를 인자 없이 실행 | 통과 (지울 태그 47개. 서비스마다 사용 중 태그 + 직전 1개를 남김. 목록에 쓰는 이미지 · 볼륨 · 다른 이미지 없음) | [PR #741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741) 「To Reviewers」 |
+| 옛 이미지 정리 첫 실행 | 운영, PR #741 머지 뒤 CD(`cd.yml`이 바뀌어 8개 서비스 전체 배포) 마지막 단계, 2026-12-02 05:13 KST | 통과 (태그 54개 지움 · 실패 0, 디스크 80% → 48%(23G → 14G / 29G). 서비스 8개 정상(compose 5개 healthy, K3s 파드 5개 Ready), 볼륨 4개 그대로, 공개 주소 200) | CD 실행 로그, [#674](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/674) 닫는 댓글 |
 
 ### 4.2 한계와 남은 작업
 
 | 한계 | 현재 상태 | 대응 |
 | --- | --- | --- |
 | 서버 이중화 아님 | 서버 2대는 역할 분리일 뿐입니다. 파드를 2개 띄워도 같은 EC2 위라 EC2가 꺼지면 함께 멈춥니다. 파드 이중화는 프로세스 장애와 배포 공백만 막습니다. | 자동 재시작, EBS 보존, DB 일일 백업으로 대응합니다. DB 복제 · Kafka 클러스터는 다음 단계로 남겼습니다 ([deploy.md 「한계와 백업」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/docs/infra/deploy.md#L70-L76)). |
-| DB 백업 | 데이터 서버 cron이 매일 17:30에 서비스 DB마다 `pg_dump -Fc`를 S3에 올리고 7일 보관합니다. | EC2가 09:00~18:00에만 켜져 있어 꺼지기 전에 실행합니다. |
-| 매일 재시작 | EC2가 09:00~18:00 자동 실행이라 매일 꺼졌다 켜집니다. | Redis는 AOF로 데이터를 보존합니다. |
+| DB 백업 | 데이터 서버 cron이 매일 17:30에 서비스 DB마다 `pg_dump -Fc`를 S3에 올리고 7일 보관합니다. | 17:30은 EC2가 18:00에 꺼지는 지침에 맞춰 정한 시각입니다. 지금은 서버가 24시간 켜져 있어도 같은 시각에 실행합니다. |
+| 서버 운영 시간 | 운영진 지침은 EC2 09:00~18:00 자동 실행이지만, 지금 두 서버는 24시간 켜져 있습니다(2026-12-01 확인) ([aws.md](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/docs/infra/aws.md#L34)). | 꺼졌다 켜질 수 있다고 보고 Redis AOF는 그대로 둡니다 ([deploy.md](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/docs/infra/deploy.md#L80)). |
 | 헬스체크가 포트 확인만 함 | compose 헬스체크와 K3s readiness는 8080 포트가 열렸는지만 봅니다. | actuator를 붙이면 HTTP 확인으로 바꿀 예정입니다(코드 주석 기준, Issue 없음). |
 | 서버 compose 파일 수동 관리 | 서버의 compose 파일은 develop 파일로 사람이 교체합니다. | CD 대상 아님 (#591 「To Reviewers」). |
+| 데이터 서버 · 앱 서버 관측 설정은 CD 대상 아님 | CD 배포 job은 앱 서버 러너에서만 돌고 서비스 이미지만 바꿉니다. 데이터 서버의 `docker-compose.observability.yml` · `deploy/observability/*`(알림 규칙 등)는 서버 `~/replant`에서 직접 `git pull` 후 재시작해야 반영되고, 앱 서버 Alloy 설정도 파일을 직접 바꿔 재시작합니다. 12/2에 머지된 알림 6개가 운영에 꺼져 있던 것을 발견했습니다. | 재발 방지는 아직 정하지 않았습니다 → [트러블슈팅: 데이터 서버 관측 설정 미반영](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%84%9C%EB%B2%84-%EA%B4%80%EC%B8%A1-%EC%84%A4%EC%A0%95-%EB%AF%B8%EB%B0%98%EC%98%81) |
+| 옛 이미지 정리 범위 | CD 배포 뒤에만 돌아, `apply.sh` 등 손으로 한 배포 뒤에는 다음 CD까지 정리되지 않습니다. 정리하는 순간 내려가는 중인 옛 파드가 쓰는 이미지는 「사용 중」으로 남깁니다(12/2 첫 실행에서 ai가 3개를 남김). | 다음 CD 실행 때 정리됩니다. 급하면 서버에서 `bash deploy/scripts/cleanup-images.sh --apply`를 직접 실행합니다. |
 | 처음 올리기 수동 | 새 서비스 · 새 Secret은 사람이 먼저 띄웁니다. | `deploy/k3s/README.md` 절차를 따릅니다. |
 
 ## 5. 참고 자료
 
 - 설계: [deploy.md](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/docs/infra/deploy.md) · [aws.md](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/docs/infra/aws.md) · [ADR 0014](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/docs/decisions/0014-gateway-market-k3s-two-pods.md) · [ADR 0011 서킷 브레이커 미사용](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/docs/decisions/0011-no-circuit-breaker.md)
+- 이미지 정리: [cleanup-images.sh](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/deploy/scripts/cleanup-images.sh) · [cd.yml 「옛 이미지 정리」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/.github/workflows/cd.yml#L368-L371) · [deploy.md 「CI/CD」](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/docs/infra/deploy.md#L57)
 - 구성 파일: [Dockerfile](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/Dockerfile) · [cd.yml](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/.github/workflows/cd.yml) · [ci.yml](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/.github/workflows/ci.yml) · [deploy/k3s/README.md](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/deploy/k3s/README.md)
-- 관련 Wiki: [market 택배 예약 큐 설계 및 구현](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/market-%ED%83%9D%EB%B0%B0-%EC%98%88%EC%95%BD-%ED%81%90-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B5%AC%ED%98%84)(market 파드 2개에서 큐를 나눠 처리하는 방법)
+- 관련 Wiki: [market 택배 예약 큐 설계 및 구현](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/market-%ED%83%9D%EB%B0%B0-%EC%98%88%EC%95%BD-%ED%81%90-%EC%84%A4%EA%B3%84-%EB%B0%8F-%EA%B5%AC%ED%98%84)(market 파드 2개에서 큐를 나눠 처리하는 방법) · [infra 트러블슈팅: 데이터 서버 관측 설정 미반영](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%84%9C%EB%B2%84-%EA%B4%80%EC%B8%A1-%EC%84%A4%EC%A0%95-%EB%AF%B8%EB%B0%98%EC%98%81)

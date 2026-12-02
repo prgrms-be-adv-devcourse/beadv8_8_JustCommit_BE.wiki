@@ -37,6 +37,8 @@
 **infra**
 - [[서버 구성 · 배포|infra-서버-구성-및-배포]]
 - [[관측 구성|infra-관측-구성-설계-및-구현]]
+- [[추적 꼬리 샘플링 (#662)|infra-추적-꼬리-샘플링-도입과-전후-측정]]
 - 트러블슈팅
   - [[Gateway 과부하 OOMKilled|infra-트러블슈팅-Gateway-과부하-OOMKilled]]
   - [[Tempo 컴팩션 OOMKilled|infra-트러블슈팅-Tempo-컴팩션-OOMKilled]]
+  - [[데이터 서버 관측 설정 미반영|infra-트러블슈팅-데이터-서버-관측-설정-미반영]]
