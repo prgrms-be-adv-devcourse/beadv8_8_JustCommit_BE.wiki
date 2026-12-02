@@ -2,9 +2,9 @@
 >
 > **대상:** `common/common-logging`, `common/common-messaging-outbox`(traceparent), `deploy/observability/`, `.mcp.json` · `.claude/skills/grafana-summary`
 >
-> **관련 Issue·PR:** [#301](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/301)(CD · 관측) · [#540](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/540)(로그 · 지표 · 알림) · [#565](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/565)(Tempo 분산 추적) · [#678](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/678)(Claude Code AI 요약) · [#682](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/682)(Grafana HTTPS 공개) · [#738](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/738)(추적 꼬리 샘플링) · [#739](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/739) · [#740](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/740)(외부 생존 확인)
+> **관련 Issue·PR:** [#301](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/301)(CD · 관측) · [#540](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/540)(로그 · 지표 · 알림) · [#565](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/565)(Tempo 분산 추적) · [#678](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/678)(Claude Code AI 요약) · [#682](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/682)(Grafana HTTPS 공개) · [#738](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/738)(추적 꼬리 샘플링) · [#739](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/739) · [#740](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/740)(외부 생존 확인) · [#745](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/745)(관측 설정 자동 반영) · [#747](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/747)(Alloy 메모리 한도)
 >
-> **정리 기준:** [`1fc3d32a`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/1fc3d32a824fbdf4dec17104de758f7f64825b94) (develop, 2026-12-02). 2026-11-27 이전 내용의 근거 링크는 그때 기준 커밋 `ab822eb4`를 그대로 가리킵니다.
+> **정리 기준:** [`a53b5e4a`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/a53b5e4a89f7a2773b8daf5fea98179bf219a48c) (develop, 2026-12-02). 2026-11-27 이전 내용의 근거 링크는 그때 기준 커밋 `ab822eb4`를 그대로 가리킵니다.
 >
 > **정리 기준일:** 2026.12.02
 
@@ -37,6 +37,7 @@
 | 2026-11-27 | Grafana 12.4.15 업그레이드, `/grafana/` 하위 경로로 HTTPS 공개 | [#682](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/682) |
 | 2026-12-02 | 추적을 Alloy 꼬리 샘플링으로 줄임(오류 · 5xx · 느린 요청은 전부, 나머지 10%) | [#738](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/738) |
 | 2026-12-02 | 외부 생존 확인: 데이터 서버 blackbox-exporter, 알림 「외부 접속 실패」, 외부 무료 모니터 | [#739](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/739) · [#740](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/740) |
+| 2026-12-02 | 관측 설정을 머지 뒤 서버에 자동 반영(「Observability Deploy」, 데이터 서버 러너), 앱 서버 Alloy 메모리 한도 256 → 384Mi | [#745](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/745) · [#747](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/747) |
 
 ## 2. 요구사항 및 정책
 
@@ -247,7 +248,7 @@ public String get() {
 | 컨테이너 · 파드 메모리 | Alloy 내장 cAdvisor로 사용량 · 한도를 모읍니다. |
 | 추적 | OTLP HTTP로 받아 꼬리 샘플링을 거친 뒤 배치로 묶어 Tempo에 넘깁니다. 첫 span을 받고 10초 기다려 같은 traceId를 모은 다음, span 상태 `ERROR` · 태그 `outcome=SERVER_ERROR` · 추적 전체 500ms 초과 중 하나라도 맞으면 남기고 나머지는 10%만 남깁니다. 판단을 기다리는 추적은 5천 건까지 메모리에 둡니다([config.alloy](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/deploy/observability/alloy/config.alloy#L29-L81)). |
 
-Alloy 설정은 CD가 배포하지 않습니다. 바꾸면 앱 서버의 `config.alloy`를 갱신하고 `docker restart replant-alloy`로 다시 띄웁니다.
+Alloy 설정(`config.alloy`)이 바뀐 develop 머지는 「Observability Deploy」가 앱 서버 러너로 반영합니다. 서버 파일과 다르면 `alloy validate`로 검사하고, 바로 전 설정을 `config.alloy.prev`로 둔 뒤 내용을 덮어쓰고 `replant-alloy`를 재시작합니다([obs-deploy.yml L48-L79](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/a53b5e4a89f7a2773b8daf5fea98179bf219a48c/.github/workflows/obs-deploy.yml#L48-L79)). Alloy 메모리 한도는 384m + `GOMEMLIMIT=320MiB`입니다([docker-compose.app.yml L156-L158](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/a53b5e4a89f7a2773b8daf5fea98179bf219a48c/docker-compose.app.yml#L156-L158)). 이 compose 파일은 자동 반영 대상이 아니라 바꾸면 서버에서 직접 반영합니다.
 
 ### 5.4 알림 규칙을 파일로 등록
 
@@ -255,7 +256,7 @@ Alloy 설정은 CD가 배포하지 않습니다. 바꾸면 앱 서버의 `config
 
 큐처럼 끝까지 재시도하는 작업(배송 예약 · 취소, 정산 지급)은 실패를 건마다 알리지 않습니다. 서비스가 「오래 남은 건 수」를 지표로 내고, 이 값이 1 이상인 동안 상태 기준으로 한 번 알린 뒤 1시간마다 반복합니다.
 
-데이터 서버의 알림 규칙 파일은 CD가 배포하지 않습니다. 규칙을 바꾼 PR이 머지되면 데이터 서버 `~/replant`에서 `git pull` 뒤 Grafana를 재시작해야 운영에 반영됩니다.
+규칙 파일이 바뀐 develop 머지는 「Observability Deploy」가 데이터 서버 러너로 `~/replant`를 pull하고 Grafana를 재시작해 반영합니다([apply.sh](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/a53b5e4a89f7a2773b8daf5fea98179bf219a48c/deploy/observability/apply.sh)). 이전에는 사람이 데이터 서버에서 `git pull` 뒤 재시작해야 운영에 반영됐습니다.
 
 ### 5.5 대시보드
 
@@ -343,7 +344,7 @@ API에는 공개 health 경로가 없어, 가벼운 상품 목록 조회를 대�
 | Grafana 13이 메모리 한도에 닿음 | 13.3.1은 데이터 소스 플러그인마다 백엔드 프로세스를 띄워, 쓰지 않는 플러그인 11개가 약 300MB를 썼습니다. | 13 업그레이드를 되돌리고 12 계열을 유지했습니다. | PR #678 |
 | `mcp-grafana`의 쓰기 차단 옵션이 주석 도구에 안 먹음 | 2.3.0에서 `--disable-write --enable-write-tools create_annotation`이 적용되지 않았습니다(README는 최신판 기준). | 쓰기를 끄는 대신 도구 분류를 좁히는(`--enabled-tools`) 방식으로 바꿨습니다. | PR #678 |
 | 리뷰 반영 커밋이 develop에 빠짐 | PR #678이 리뷰 반영 푸시보다 먼저 머지됐습니다. | PR #682에 다시 넣었습니다. | PR #682 |
-| develop의 알림 6개가 운영에서 꺼져 있음 | 데이터 서버 체크아웃이 11/27 커밋에 머물러, 그 뒤 머지된 알림 규칙을 Grafana가 읽지 못했습니다. | 2026-12-02 데이터 서버에서 `git pull` 뒤 재시작했습니다. | [트러블슈팅: 데이터 서버 관측 설정 미반영](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%84%9C%EB%B2%84-%EA%B4%80%EC%B8%A1-%EC%84%A4%EC%A0%95-%EB%AF%B8%EB%B0%98%EC%98%81) |
+| develop의 알림 6개가 운영에서 꺼져 있음 | 데이터 서버 체크아웃이 11/27 커밋에 머물러, 그 뒤 머지된 알림 규칙을 Grafana가 읽지 못했습니다. | 2026-12-02 데이터 서버에서 `git pull` 뒤 재시작했고, 같은 날 머지 뒤 자동 반영(「Observability Deploy」, [#745](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/745))으로 재발을 막았습니다. | [트러블슈팅: 데이터 서버 관측 설정 미반영](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%84%9C%EB%B2%84-%EA%B4%80%EC%B8%A1-%EC%84%A4%EC%A0%95-%EB%AF%B8%EB%B0%98%EC%98%81) |
 
 ## 9. 한계 및 개선 사항
 
@@ -353,8 +354,8 @@ API에는 공개 health 경로가 없어, 가벼운 상품 목록 조회를 대�
 | AI 요약은 수동 | 사람이 Claude Code에서 요청할 때만 만들어지고, 팀원이 Grafana 화면에서 AI에게 직접 묻지는 못합니다. | 대신 Logs Drilldown으로 조회식 없이 로그를 좁혀 봅니다. 자동 요약이 필요하면 같은 주석 형식으로 추가할 수 있습니다(ADR 0034). |
 | 관측 도구가 데이터 서버에 함께 있음 | Loki · Tempo · Prometheus · Grafana가 DB · Kafka와 같은 t3.medium에 있습니다. 부하 측정 뒤 Tempo가 데이터 서버 CPU 67~72%를 10분 넘게 쓴 기록이 있습니다([PR #629](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/629)). 컴팩션 상한(#680)과 꼬리 샘플링 뒤 2026-12-01 측정에서는 Tempo가 부하 중 vCPU의 3~5%를 썼습니다. | Tempo 메모리 · 컴팩션 문제는 별도 트러블슈팅 문서에서, 샘플링 전후는 꼬리 샘플링 문서에서 다룹니다. |
 | 서비스 계정 토큰 권한 | Editor 권한이라 유출되면 대시보드 · 알림 규칙을 바꿀 수 있습니다. | 사람마다 발급하고 유출 의심 시 바로 지웁니다. |
-| 서버 설정 파일 수동 반영 | 데이터 서버 관측 설정과 앱 서버 Alloy 설정은 CD가 배포하지 않아 사람이 갱신합니다. 데이터 서버 체크아웃이 11/27 커밋에 머물러, 그 뒤 머지된 알림 6개가 머지 시점에 따라 약 3시간~2일 동안 운영에서 꺼져 있었습니다. | 관측 설정을 바꾼 PR은 머지 뒤 서버 반영까지 확인합니다. 자동 반영 장치는 아직 없습니다. |
-| Alloy 메모리 여유 | 앱 서버 Alloy가 평소에도 한도 256m의 약 87%를 씁니다. 꼬리 샘플링 전후 부하 중 222~230MiB로 같았습니다. | 한도를 384Mi로 올리는 일은 Should 항목으로 남아 있습니다. |
+| 앱 서버 compose 수동 반영 | 관측 설정과 Alloy 설정은 12/2부터 머지 뒤 자동으로 반영됩니다([#745](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/745)). 그 전에는 사람이 반영해서, 머지된 알림 6개가 약 3시간~2일 동안 운영에서 꺼져 있었습니다. 앱 서버 `docker-compose.app.yml`(Alloy 서비스 정의 · 메모리 한도)은 지금도 자동 반영 대상이 아닙니다. | 바꾸면 서버에서 develop 파일로 교체한 뒤 `up -d --no-deps <서비스>`로 다시 만듭니다. |
+| Alloy 메모리 여유 | 한도 256m일 때 평소에도 87~91%(12/2 232MiB, 「메모리 (앱 서버 컨테이너)」 알림 기준 90%)를 썼습니다. 꼬리 샘플링 전후 부하 중에는 222~230MiB로 같았습니다. | 2026-12-02 한도를 384m + `GOMEMLIMIT=320MiB`로 올렸습니다(248.9 / 384MiB, 64.8%, [#747](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/747)). |
 | 외부 무료 모니터 | 5분 간격이라 짧은 장애는 못 잡고, 팀 Slack이 아닌 담당자 한 명에게만 알립니다. | 데이터 서버 장애용 예비 수단으로만 씁니다. |
 
 ## 10. 참고 자료

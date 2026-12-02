@@ -1,10 +1,10 @@
 > **담당 범위:** 설계 · 구성 · 배포 자동화
 >
-> **대상:** 앱 서버 · 데이터 서버, `Dockerfile`, `deploy/k3s/`, `deploy/scripts/cleanup-images.sh`, `.github/workflows/cd.yml`
+> **대상:** 앱 서버 · 데이터 서버, `Dockerfile`, `deploy/k3s/`, `deploy/scripts/cleanup-images.sh`, `.github/workflows/cd.yml` · `obs-deploy.yml`
 >
-> **관련 Issue·PR:** [#299](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/299)(앱 서버 K3s 구성) · [#301](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/301)(CD · 관측) · [#360](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/360)(공통 Dockerfile) · [#492](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/492)(CD) · [#491](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/491)(K3s · compose · Nginx) · [#556](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/556)(기동 대기 · 실패 로그) · [#591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591)(배포 태그 파일) · [#674](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/674) · [#741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741)(배포 뒤 옛 이미지 정리) · [#743](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/743)(HTTPS HTTP/2)
+> **관련 Issue·PR:** [#299](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/299)(앱 서버 K3s 구성) · [#301](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/301)(CD · 관측) · [#360](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/360)(공통 Dockerfile) · [#492](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/492)(CD) · [#491](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/491)(K3s · compose · Nginx) · [#556](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/556)(기동 대기 · 실패 로그) · [#591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591)(배포 태그 파일) · [#674](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/674) · [#741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741)(배포 뒤 옛 이미지 정리) · [#743](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/743)(HTTPS HTTP/2) · [#745](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/745)(관측 설정 자동 반영) · [#747](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/747)(Alloy 메모리 한도)
 >
-> **정리 기준:** [`b0c52eb1`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/b0c52eb1496cfedeca707a6de387152b0c9e837e) (develop, 2026-12-02). 11/27까지 정리한 내용의 코드 링크는 [`ab822eb4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/ab822eb48f92706ceebedfae00cef70dc7af94ca) 고정 링크를 그대로 둡니다
+> **정리 기준:** [`a53b5e4a`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/a53b5e4a89f7a2773b8daf5fea98179bf219a48c) (develop, 2026-12-02). 11/27까지 정리한 내용의 코드 링크는 [`ab822eb4`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/ab822eb48f92706ceebedfae00cef70dc7af94ca) 고정 링크를 그대로 둡니다
 >
 > **정리 기준일:** 2026.12.02
 
@@ -116,7 +116,7 @@ RUN --mount=type=cache,target=/root/.gradle \
 
 ### 2.5 서버 접속 방식
 
-CD가 서버에 접속하는 방법으로 SSH 대신 앱 서버에 설치한 self-hosted 러너(라벨 `replant-app`)를 골랐습니다. 배포 때만 보안 그룹을 여는 방식은 AWS 액세스 키를 GitHub Secrets에 둬야 해서 교육 계정 규칙(키 유출 · 외부 공유)에 걸릴 위험이 있었습니다. 러너는 서버에서 GitHub로 나가는 연결만 쓰므로 22번 포트, SSH 키, AWS 키가 모두 필요 없습니다([PR #492](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/492)). 레포가 공개라 외부 기여자 PR의 워크플로는 승인 후 실행하도록 설정해 러너가 있는 서버를 보호합니다.
+CD가 서버에 접속하는 방법으로 SSH 대신 앱 서버에 설치한 self-hosted 러너(라벨 `replant-app`)를 골랐습니다. 배포 때만 보안 그룹을 여는 방식은 AWS 액세스 키를 GitHub Secrets에 둬야 해서 교육 계정 규칙(키 유출 · 외부 공유)에 걸릴 위험이 있었습니다. 러너는 서버에서 GitHub로 나가는 연결만 쓰므로 22번 포트, SSH 키, AWS 키가 모두 필요 없습니다([PR #492](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/492)). 레포가 공개라 외부 기여자 PR의 워크플로는 승인 후 실행하도록 설정해 러너가 있는 서버를 보호합니다. 관측 설정을 반영하려고 데이터 서버에도 같은 방식의 러너(라벨 `replant-data`)를 하나 더 두었습니다([#744](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/744)).
 
 ## 3. 처리 흐름과 전환 절차
 
@@ -167,6 +167,7 @@ sequenceDiagram
 | `apply.sh` | K3s 매니페스트를 적용할 때 지금 떠 있는 이미지를 유지합니다. `kubectl apply`를 직접 쓰면 매니페스트의 `:latest`로 되돌아가므로 금지합니다 ([apply.sh](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/ab822eb48f92706ceebedfae00cef70dc7af94ca/deploy/k3s/apply.sh#L1-L29)). | 같은 날 `kubectl apply -f ai.yaml` 안내에도 같은 위험이 있었습니다(실행하지는 않음) (#591). |
 | GHCR 로그인 | 실행마다 `GITHUB_TOKEN`으로 임시 폴더에 로그인하고 끝나면 지웁니다. | 서버의 Docker 설정을 건드리지 않습니다 (#492). |
 | 옛 이미지 정리 | 서비스 이미지(`replant-*`)만 대상으로, 서비스마다 컨테이너 · 파드가 쓰는 이미지(멈춘 것 포함) + 배포 태그 파일의 태그 + 그다음으로 새 태그 1개(되돌리기용)를 남기고 나머지 태그(`latest` 포함)를 지웁니다. compose는 `docker rmi`, K3s는 `k3s crictl rmi`로 `-f` 없이 하나씩 지워, 쓰는 이미지는 지워지지 않습니다. 볼륨과 다른 이미지(404-express · 503-bank · alloy · redis · K3s 시스템)는 건드리지 않습니다. 못 지운 이미지가 있어도 경고만 남기고 배포를 실패로 만들지 않습니다 ([cleanup-images.sh](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/deploy/scripts/cleanup-images.sh#L8-L12)). | 배포마다 커밋 태그 이미지가 쌓여 앱 서버 디스크가 80%(23G / 29G)까지 찼습니다 (#674). |
+| 관측 설정 반영 | `docker-compose.observability.yml` · `deploy/observability/**`가 바뀐 머지에서 「Observability Deploy」가 데이터 서버 러너로 `~/replant`를 pull하고 바뀐 파일을 쓰는 컨테이너만 재시작(Prometheus 설정은 promtool 검사 뒤), 앱 서버 러너로 Alloy 설정을 검사 · 반영합니다. 서버 체크아웃에 손으로 고친 파일이 있으면 멈추고, 레포 변수 `OBS_DEPLOY`가 `true`일 때만 돕니다 ([obs-deploy.yml](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/a53b5e4a89f7a2773b8daf5fea98179bf219a48c/.github/workflows/obs-deploy.yml), [apply.sh](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/a53b5e4a89f7a2773b8daf5fea98179bf219a48c/deploy/observability/apply.sh)). | 관측 설정은 사람이 서버에서 반영해야 해서, 머지된 알림 규칙이 운영에서 최대 약 2일 꺼져 있었습니다 (#744). |
 
 배포 태그 파일은 한 줄만 바꾸고 같은 폴더의 임시 파일에 쓴 뒤 `mv`로 교체해, 중간에 깨진 파일이 남지 않게 합니다.
 
@@ -205,6 +206,8 @@ set_tag() {
 | 2026-11-20 | 배포 태그 파일 · `apply.sh` | [#591](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/591) |
 | 2026-12-02 | 배포 뒤 옛 이미지 정리 | [#741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741) |
 | 2026-12-02 | 공개 주소 HTTPS를 HTTP/2로 (서버 Nginx 설정, reload) | [#743](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/743) |
+| 2026-12-02 | 관측 설정 머지 뒤 서버 자동 반영 (데이터 서버 러너 추가) | [#745](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/745) |
+| 2026-12-02 | 앱 서버 Alloy 메모리 한도 256 → 384Mi (서버에서 반영) | [#747](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/747) |
 
 ## 4. 검증 및 남은 작업
 
@@ -224,6 +227,8 @@ set_tag() {
 | 옛 이미지 정리 dry-run | 운영 앱 서버, 2026-12-02 05:03 KST. 스크립트를 인자 없이 실행 | 통과 (지울 태그 47개. 서비스마다 사용 중 태그 + 직전 1개를 남김. 목록에 쓰는 이미지 · 볼륨 · 다른 이미지 없음) | [PR #741](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/741) 「To Reviewers」 |
 | 옛 이미지 정리 첫 실행 | 운영, PR #741 머지 뒤 CD(`cd.yml`이 바뀌어 8개 서비스 전체 배포) 마지막 단계, 2026-12-02 05:13 KST | 통과 (태그 54개 지움 · 실패 0, 디스크 80% → 48%(23G → 14G / 29G). 서비스 8개 정상(compose 5개 healthy, K3s 파드 5개 Ready), 볼륨 4개 그대로, 공개 주소 200) | CD 실행 로그, [#674](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/674) 닫는 댓글 |
 | HTTP/2 적용 | 운영 앱 서버, 2026-12-02. `nginx -t` 뒤 `systemctl reload`, 서버에서 `curl --http2 https://replant.kro.kr/`, 브라우저 개발자 도구 Protocol 열(강력 새로고침) | 통과 (서버 curl HTTP/2 200, `http://` → 301 그대로. 브라우저에서 replant.kro.kr 요청이 `h2`, 알림 SSE 연결 유지 · 챗봇 스트리밍 · Grafana 정상) | [#742](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/742) |
+| 관측 설정 자동 반영 첫 실행 | 운영, PR #745 머지 뒤 Observability Deploy [실행 46802640295](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/actions/runs/46802640295) | 통과 (데이터 서버 `cad6be6c` → `bfdf10d3`, 바뀐 `rules.yml`로 Grafana만 재시작 · 상태 정상, Alloy는 같아 건너뜀, 약 12초) | [#744](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/744) |
+| Alloy 메모리 한도 384Mi 반영 | 운영 앱 서버, 2026-12-02. 서버에서 `docker compose config` 검사 뒤 `up -d --no-deps alloy` | 통과 (232 / 256MiB(90.6%) → 248.9 / 384MiB(64.8%), `GOMEMLIMIT=320MiB`, 구성 요소 전부 healthy, 지표 · 추적 · 로그 수집 계속됨, 다른 서비스 재시작 없음) | [#747](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/747) |
 
 ### 4.2 한계와 남은 작업
 
@@ -234,7 +239,7 @@ set_tag() {
 | 서버 운영 시간 | 운영진 지침은 EC2 09:00~18:00 자동 실행이지만, 지금 두 서버는 24시간 켜져 있습니다(2026-12-01 확인) ([aws.md](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/docs/infra/aws.md#L34)). | 꺼졌다 켜질 수 있다고 보고 Redis AOF는 그대로 둡니다 ([deploy.md](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/1fc3d32a824fbdf4dec17104de758f7f64825b94/docs/infra/deploy.md#L80)). |
 | 헬스체크가 포트 확인만 함 | compose 헬스체크와 K3s readiness는 8080 포트가 열렸는지만 봅니다. | actuator를 붙이면 HTTP 확인으로 바꿀 예정입니다(코드 주석 기준, Issue 없음). |
 | 서버 compose 파일 수동 관리 | 서버의 compose 파일은 develop 파일로 사람이 교체합니다. | CD 대상 아님 (#591 「To Reviewers」). |
-| 데이터 서버 · 앱 서버 관측 설정은 CD 대상 아님 | CD 배포 job은 앱 서버 러너에서만 돌고 서비스 이미지만 바꿉니다. 데이터 서버의 `docker-compose.observability.yml` · `deploy/observability/*`(알림 규칙 등)는 서버 `~/replant`에서 직접 `git pull` 후 재시작해야 반영되고, 앱 서버 Alloy 설정도 파일을 직접 바꿔 재시작합니다. 12/2에 머지된 알림 6개가 운영에 꺼져 있던 것을 발견했습니다. | 재발 방지는 아직 정하지 않았습니다 → [트러블슈팅: 데이터 서버 관측 설정 미반영](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%84%9C%EB%B2%84-%EA%B4%80%EC%B8%A1-%EC%84%A4%EC%A0%95-%EB%AF%B8%EB%B0%98%EC%98%81) |
+| 앱 서버 compose 파일은 자동 반영 안 됨 | 관측 설정(`docker-compose.observability.yml` · `deploy/observability/**`)은 12/2부터 「Observability Deploy」가 반영합니다. 다만 앱 서버 `docker-compose.app.yml`(Alloy 서비스 정의 · 메모리 한도 등)은 CD와 이 워크플로 어느 쪽도 다시 만들지 않습니다. | 바꾸면 서버에서 develop 파일로 교체한 뒤 해당 서비스만 `up -d --no-deps`로 다시 만듭니다(예: [#747](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/747)) → [트러블슈팅: 데이터 서버 관측 설정 미반영](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%84%9C%EB%B2%84-%EA%B4%80%EC%B8%A1-%EC%84%A4%EC%A0%95-%EB%AF%B8%EB%B0%98%EC%98%81) |
 | 옛 이미지 정리 범위 | CD 배포 뒤에만 돌아, `apply.sh` 등 손으로 한 배포 뒤에는 다음 CD까지 정리되지 않습니다. 정리하는 순간 내려가는 중인 옛 파드가 쓰는 이미지는 「사용 중」으로 남깁니다(12/2 첫 실행에서 ai가 3개를 남김). | 다음 CD 실행 때 정리됩니다. 급하면 서버에서 `bash deploy/scripts/cleanup-images.sh --apply`를 직접 실행합니다. |
 | 처음 올리기 수동 | 새 서비스 · 새 Secret은 사람이 먼저 띄웁니다. | `deploy/k3s/README.md` 절차를 따릅니다. |
 

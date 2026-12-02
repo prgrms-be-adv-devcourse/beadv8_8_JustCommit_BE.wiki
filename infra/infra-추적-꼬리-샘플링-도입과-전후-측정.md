@@ -2,9 +2,9 @@
 >
 > **대상:** `deploy/observability/alloy/config.alloy`(앱 서버 Alloy), `common/common-logging`(주석만), 데이터 서버 Tempo
 >
-> **관련 Issue·PR:** [#662](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/662) · [#738](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/738)(꼬리 샘플링 · 전후 측정) · 상위 [#660](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/660)(부하 한계 개선) · 발견: [#629](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/629)(MSA 운영 부하 측정)
+> **관련 Issue·PR:** [#662](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/662) · [#738](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/738)(꼬리 샘플링 · 전후 측정) · 상위 [#660](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/issues/660)(부하 한계 개선) · 발견: [#629](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/629)(MSA 운영 부하 측정) · 후속: [#747](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/747)(Alloy 메모리 한도) · [#745](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/745)(관측 설정 자동 반영)
 >
-> **정리 기준:** [`260fcf40`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/260fcf40e15ac91135247c9d6271a541a578e3f8) (develop, 2026-12-02)
+> **정리 기준:** [`a53b5e4a`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/a53b5e4a89f7a2773b8daf5fea98179bf219a48c) (develop, 2026-12-02). 구현 · 측정 내용의 근거 링크는 머지 커밋 [`260fcf40`](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/commit/260fcf40e15ac91135247c9d6271a541a578e3f8) 그대로 둡니다
 >
 > **정리 기준일:** 2026.12.02
 
@@ -166,8 +166,8 @@ Prometheus가 Tempo를 수집하지 않아서, Tempo 수치는 측정 앞뒤로 
 | --- | --- |
 | 비교 조건 차이 | 앱 서버 CPU · 낮은 단계 p95가 「후」에 낮은 것은 샘플링 효과만이 아닙니다. 「전」 둘러보기는 스냅샷 저장으로 서비스가 재시작한 지 약 5분, 섞어서는 약 34분 뒤에 시작해 찬 JVM 영향이 섞였습니다. Tempo 수치는 Tempo 자신의 카운터라 이 영향을 받지 않습니다. |
 | 정상 요청 추적 | 정상 요청은 로그에 traceId가 있어도 Tempo에 추적이 없을 수 있습니다(90%). |
-| Alloy 메모리 여유 | 평소에도 한도 256m의 약 87%를 씁니다. 메모리 한도를 384Mi로 올리는 일은 Sprint 4 Should 항목으로 남아 있습니다. |
-| 운영 반영 방식 | CD는 Alloy를 배포하지 않습니다. 머지 뒤 2026-12-02에 앱 서버 `~/replant/deploy/observability/alloy/config.alloy`를 develop 내용으로 바꾸고 `docker restart replant-alloy`로 반영했습니다. 관측 설정이 서버에 늦게 반영된 일은 [infra 트러블슈팅: 데이터 서버 관측 설정 미반영](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%84%9C%EB%B2%84-%EA%B4%80%EC%B8%A1-%EC%84%A4%EC%A0%95-%EB%AF%B8%EB%B0%98%EC%98%81)에 정리했습니다. |
+| Alloy 메모리 여유 | 한도 256m일 때 평소에도 87~91%(2026-12-02 232MiB, 「메모리 (앱 서버 컨테이너)」 알림 기준 90%)를 썼습니다. 2026-12-02 한도를 384m + `GOMEMLIMIT=320MiB`로 올려 248.9 / 384MiB(64.8%)가 됐습니다([#747](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/747), [docker-compose.app.yml L156-L158](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/blob/a53b5e4a89f7a2773b8daf5fea98179bf219a48c/docker-compose.app.yml#L156-L158)). |
+| 운영 반영 방식 | 이 변경은 머지 뒤 2026-12-02에 앱 서버 `config.alloy`를 develop 내용으로 바꾸고 `docker restart replant-alloy`로 손으로 반영했습니다. 같은 날부터는 Alloy 설정이 바뀐 머지를 「Observability Deploy」가 검사 · 반영 · 재시작합니다([#745](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/pull/745)). 관측 설정이 서버에 늦게 반영된 일은 [infra 트러블슈팅: 데이터 서버 관측 설정 미반영](https://github.com/prgrms-be-adv-devcourse/beadv8_8_JustCommit_BE/wiki/infra-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%84%9C%EB%B2%84-%EA%B4%80%EC%B8%A1-%EC%84%A4%EC%A0%95-%EB%AF%B8%EB%B0%98%EC%98%81)에 정리했습니다. |
 
 ## 8. 참고 자료
 
